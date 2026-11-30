@@ -1,0 +1,264 @@
+{
+ "meta": {
+  "name": "Трамвайный парк № 8",
+  "address": "Санкт-Петербург, проспект Стачек, 114",
+  "source": "OpenStreetMap, © участники OpenStreetMap (ODbL), выгрузка 28.11.2026",
+  "verified_by_depot": false,
+  "assumptions": [
+   "Стояночными считаются 7 открытых южных путей и 7 путей через здание; назначение путей депо не подтверждало",
+   "length_m - длина прямого отрезка между стрелками по карте, а не паспортная полезная длина",
+   "through = путь сквозной с движением в одну сторону (по разметке oneway)",
+   "routes.through = [] - выезд без проезда по другим 13 стояночным путям (поиск по графу карты)",
+   "Остальные пути карты в модель не включены",
+   "Номера путей Ю1-Ю7 и З1-З7 придуманы нами"
+  ]
+ },
+ "gap_m": 1.5,
+ "exits": [
+  {
+   "id": "E1",
+   "name": "Выход на линию (северо-запад)",
+   "min_interval_min": 1
+  }
+ ],
+ "tracks": [
+  {
+   "id": "Ю1",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 103,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099116818,
+    3099116776
+   ]
+  },
+  {
+   "id": "Ю2",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 135,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099116820,
+    3099116770
+   ]
+  },
+  {
+   "id": "Ю3",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 167,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099116822,
+    3099116768
+   ]
+  },
+  {
+   "id": "Ю4",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 193,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099116824,
+    3099116766
+   ]
+  },
+  {
+   "id": "Ю5",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 213,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099116827,
+    3099116765
+   ]
+  },
+  {
+   "id": "Ю6",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 250,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099119030,
+    3099116757
+   ]
+  },
+  {
+   "id": "Ю7",
+   "group": "Открытая южная группа",
+   "indoor": false,
+   "kind": "through",
+   "length_m": 240,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099116823,
+    3099116753
+   ]
+  },
+  {
+   "id": "З1",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 159,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099119058,
+    3099116798
+   ]
+  },
+  {
+   "id": "З2",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 166,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099119058,
+    3099116798
+   ]
+  },
+  {
+   "id": "З3",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 178,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099119050,
+    3099116779
+   ]
+  },
+  {
+   "id": "З4",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 173,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    3099119050,
+    3099116779
+   ]
+  },
+  {
+   "id": "З5",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 205,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    259586517,
+    3102538969
+   ]
+  },
+  {
+   "id": "З6",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 202,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    2315620667,
+    3102538970
+   ]
+  },
+  {
+   "id": "З7",
+   "group": "Пути через здание",
+   "indoor": true,
+   "kind": "through",
+   "length_m": 199,
+   "routes": [
+    {
+     "exit": "E1",
+     "through": []
+    }
+   ],
+   "osm_end_nodes": [
+    2315620667,
+    3102538978
+   ]
+  }
+ ]
+}
