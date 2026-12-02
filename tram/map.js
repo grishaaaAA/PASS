@@ -1,4 +1,4 @@
-/* Карта депо: улицы, здания, пути и вагоны. Клики по путям и вагонам, приближение и сдвиг. */
+/* Схема депо: пути, стрелки и вагоны. Клики по путям и вагонам, приближение и сдвиг. */
 "use strict";
 window.DepotMap = function (svg, geo, handlers) {
   const NS = "http://www.w3.org/2000/svg";
@@ -47,8 +47,7 @@ window.DepotMap = function (svg, geo, handlers) {
     tracks: () => pad(bounds(Object.entries(geo.tracks)
       .filter(([id]) => /^[ЮЗ]/.test(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
       .flatMap(([, p]) => p).concat((marks.trail || []).flat())), 12),
-    depot: () => ({x: -20, y: -20, w: geo.width + 40, h: geo.height + 40}),
-    streets: () => ({...geo.area}),
+    depot: () => ({...geo.bounds}),
   };
 
   /* Растягиваем рамку под пропорции окна, чтобы карта заполняла его без полей. */
@@ -67,13 +66,6 @@ window.DepotMap = function (svg, geo, handlers) {
     const unit = box.w / (svg.clientWidth || 800);       // метров в одном пикселе экрана
     const ground = add(svg, "g");
 
-    for (const points of geo.buildings) add(ground, "polygon", "m-house", {points: path(points)});
-    for (const kind of ["drive", "local", "main"]) {
-      const streets = geo.streets.filter(s => s.kind === kind);
-      streets.forEach(s => line(ground, s.points, "m-road-edge m-" + kind));
-      streets.forEach(s => line(ground, s.points, "m-road m-" + kind));
-    }
-    geo.line.forEach(p => line(ground, p, "m-line"));
     geo.background.forEach(p => line(ground, p, "m-bg"));
 
     const rails = add(svg, "g"), trail = add(svg, "g"), cars = add(svg, "g"), tags = add(svg, "g");
@@ -110,8 +102,8 @@ window.DepotMap = function (svg, geo, handlers) {
         let turn = Math.atan2(piece.at(-1)[1] - piece[0][1], piece.at(-1)[0] - piece[0][0]) * 180 / Math.PI;
         if (turn > 90) turn -= 180;
         if (turn < -90) turn += 180;
-        if (4.4 / unit >= 7) {           // номер пишем, только когда его можно прочитать
-          add(group, "text", "m-car-text", {x: mid[0], y: mid[1] + 1.6, transform: `rotate(${turn} ${mid[0]} ${mid[1]})`})
+        if (5 / unit >= 7) {             // номер пишем, только когда его можно прочитать
+          add(group, "text", "m-car-text", {x: mid[0], y: mid[1] + 1.8, transform: `rotate(${turn} ${mid[0]} ${mid[1]})`})
             .textContent = w.id.replace("Т-", "");
         }
         add(group, "title").textContent = w.id + (!w.ok ? ", неисправен" : w.departure ? ", выезд в " + w.departure : ", в резерве");
@@ -138,18 +130,14 @@ window.DepotMap = function (svg, geo, handlers) {
       add(tag, "text", "", {x: p[0], y: p[1] + size * 0.36, "font-size": size}).textContent = text;
     }
 
-    for (const label of geo.labels) {
-      add(tags, "text", "m-street", {x: label.x, y: label.y + 4 * unit, "font-size": 12 * unit,
-        "stroke-width": 3.5 * unit, transform: `rotate(${label.angle} ${label.x} ${label.y})`}).textContent = label.name;
-    }
     const [gx, gy] = geo.gate;
     add(tags, "circle", "m-gate", {cx: gx, cy: gy, r: Math.max(4, 6 * unit)});
     add(tags, "text", "m-gate-text", {x: gx + 10 * unit, y: gy - 8 * unit, "font-size": 13 * unit,
-      "stroke-width": 3.5 * unit}).textContent = "Ворота: выезд на линию";
+      "stroke-width": 3.5 * unit}).textContent = "Выезд";
   }
 
   function zoom(factor, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
-    const w = Math.max(70, Math.min(box.w * factor, fit(geo.area).w));
+    const w = Math.max(70, Math.min(box.w * factor, fit(geo.bounds).w));
     const k = w / box.w;
     box = {x: cx - (cx - box.x) * k, y: cy - (cy - box.y) * k, w, h: box.h * k};
     preset = null;
@@ -179,6 +167,8 @@ window.DepotMap = function (svg, geo, handlers) {
     e.preventDefault();
     zoom(Math.exp(e.deltaY * 0.01), ...toMap(e.clientX, e.clientY));
   }, {passive: false});
+  // Двойной щелчок - вернуть исходный вид.
+  svg.addEventListener("dblclick", () => { preset = "tracks"; box = fit(PRESETS.tracks()); draw(); });
   svg.addEventListener("click", e => {
     if (dragged) { dragged = false; return; }
     const car = e.target.closest("[data-wagon]"), track = e.target.closest("[data-track]");

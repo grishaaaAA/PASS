@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AUTODISP · Перестановка трамваев</title>
+<title>AUTODISP · Расстановка вагонов</title>
 <link rel="icon" href="ds/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="ds/tokens.css">
 <link rel="stylesheet" href="ds/bundle.css">
@@ -15,143 +15,94 @@
   [hidden] { display: none !important; }
   .muted { color: var(--ink-muted); }
   .caption { font: var(--text-caption); }
+  .error { color: var(--danger-text); }
   h1 { margin: 0; font: var(--text-title); }
   h2 { margin: 0 0 var(--space-3); font: var(--text-title); }
   h2 small { font: var(--text-caption); color: var(--ink-muted); }
   :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
-  /* Вторая по важности кнопка - как .btn-plain на основном сайте */
   .btn-plain { background-image: none !important; background-color: var(--surface); border-color: var(--border); color: var(--ink); box-shadow: none; }
   .btn-plain:hover { border-color: var(--accent-deep); color: var(--accent-text); box-shadow: var(--shadow-sm); }
   .ad-btn:disabled { background-color: var(--surface-sunken); }
-  select.ad-input { min-height: 40px; width: auto; flex: 1; min-width: 0; font: var(--text-label); border-radius: var(--radius-sm); }
 
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-height: 60px;
     padding: var(--space-3) var(--space-5); background: var(--surface); border-bottom: 1px solid var(--border); }
   .bar__logo { height: 26px; display: block; }
   .bar__stats { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
-  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-5) 0;
-    font: var(--text-caption); color: var(--ink-muted); }
 
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); padding: var(--space-4) var(--space-5); align-items: start; }
-  @media (max-width: 600px) { main { padding: var(--space-3) var(--space-4); } .bar, .notice { padding-left: var(--space-4); padding-right: var(--space-4); } }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); padding: var(--space-4) var(--space-5) 0; align-items: start; }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
     padding: var(--space-4); margin-bottom: var(--space-4); }
-  .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .wide { margin: 0 var(--space-5) var(--space-4); }
+  .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-3); }
+  #inputPanel .tools { margin-top: 0; }
 
-  .group { margin: var(--space-3) 0 var(--space-1); font: var(--text-label); color: var(--ink-muted); }
-  .track { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--space-2); align-items: center; padding: 3px 6px; border-radius: 10px; }
-  .track.hot { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent-deep); }
-  /* На узком экране пути прокручиваются внутри карточки: иначе время выхода не помещается в вагон */
-  #tracks { overflow-x: auto; }
-  #tracks > .track { min-width: 640px; }
-  .tname { font: var(--text-label); font-weight: 700; line-height: 1.15; }
-  .tname small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-muted); }
-  .rail { display: flex; gap: 2px; height: 44px; padding-bottom: 3px; border-bottom: 3px solid var(--border-strong); }
-
-  .wagon { flex: none; min-width: 0; overflow: hidden; padding: 1px; border: 2px solid transparent; border-radius: 8px;
-    background: var(--accent); color: var(--on-accent); font: 400 11px/1.25 var(--font-sans); text-align: center; white-space: nowrap; cursor: pointer; }
-  .wagon b { display: block; font-weight: 700; }
-  .wagon.long { background: var(--accent-deep); color: var(--on-accent-deep); }
-  .wagon.none { background: var(--neutral-fill); color: var(--on-fill); }
-  .wagon.broken { background: var(--surface-sunken); color: var(--danger-text); border-color: var(--danger-text); }
-  .wagon.plan { background: var(--surface); color: var(--ink-muted); border: 2px dashed var(--accent); }
-  .wagon.plan.long { border-color: var(--accent-deep); }
-  .wagon.plan.none { border-color: var(--border-strong); }
-  .wagon.plan.broken { color: var(--danger-text); border-color: var(--danger-text); }
-  .wagon.blocked { background: var(--danger-fill); color: var(--on-fill); border: 2px solid var(--danger-fill); }
-  .wagon.risk { background: var(--warning-fill); color: var(--on-fill); border: 2px solid var(--warning-fill); }
-  .wagon.picked { background: var(--pass-shadow_grey); color: var(--on-fill); border: 2px solid var(--pass-shadow_grey); }
-  .wagon:hover { border-color: var(--ink); }
-
-  .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); font: var(--text-caption); color: var(--ink-muted); }
-  .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 4px; }
-
-  .option { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-2);
-    padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); }
-  .option.best { border: 2px solid var(--accent-deep); }
-  .option small { display: block; margin-bottom: 2px; font: var(--text-caption); color: var(--ink-muted); }
-  .option .ad-badge { height: 24px; font-size: 12px; }
-
-  #msg { min-height: 20px; margin: var(--space-2) 0 0; font: var(--text-caption); color: var(--warning-text); }
-  .list { margin: var(--space-2) 0 0; padding-left: 18px; display: grid; gap: 4px; font: var(--text-caption); }
-  .error { color: var(--danger-text); }
-
-  #map { display: block; width: 100%; height: min(66vh, 600px); min-height: 360px; background: var(--bg);
+  /* Схема */
+  #map { display: block; width: 100%; height: min(62vh, 560px); min-height: 340px; background: var(--bg);
     border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: grab; touch-action: none; user-select: none; }
   #map:active { cursor: grabbing; }
-  .map-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-  .map-tools .ad-btn { min-height: 36px; padding: 0 var(--space-3); }
-  .map-tools [aria-pressed="true"] { background: var(--accent-deep) !important; border-color: var(--accent-deep); color: var(--on-accent-deep); }
-  .map-tools .zoom { min-width: 40px; font-size: 20px; }
-  .map-tools .push { margin-left: auto; }
-  .map-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2);
-    margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
-    background: var(--warning-fill); color: var(--on-fill); font: var(--text-label); }
-  .map-note .ad-btn { min-height: 32px; }
+  .map-wrap { position: relative; }
+  .zoom-box { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; gap: 4px; }
+  .zoom-box .ad-btn { min-width: 36px; min-height: 36px; padding: 0; font-size: 20px; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font: var(--text-caption); color: var(--ink-muted); }
+  .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 4px; }
 
-  #map .m-house { fill: var(--surface-sunken); stroke: var(--border-strong); stroke-width: 0.4; }
-  #map .m-road-edge, #map .m-road { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  #map .m-road-edge { stroke: var(--border-strong); }
-  #map .m-road { stroke: var(--surface); }
-  #map .m-road-edge.m-main { stroke-width: 15; }  #map .m-road.m-main { stroke-width: 13.4; }
-  #map .m-road-edge.m-local { stroke-width: 8; }  #map .m-road.m-local { stroke-width: 6.6; }
-  #map .m-road-edge.m-drive { stroke-width: 3.6; } #map .m-road.m-drive { stroke-width: 2.6; }
-  #map .m-line { fill: none; stroke: var(--ink); stroke-width: 1.3; }
-  #map .m-bg { fill: none; stroke: var(--border-strong); stroke-width: 0.8; }
-  #map .m-track { fill: none; stroke: var(--accent-deep); stroke-width: 1.4; }
-  #map .m-track.hot { stroke: var(--success-fill); stroke-width: 3.2; }
+  #map .m-bg { fill: none; stroke: var(--border-strong); stroke-width: 1.2; }
+  #map .m-track { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; }
   #map .m-track.chosen { stroke: var(--ink); stroke-width: 3.2; }
-  #map .m-hit { fill: none; stroke: transparent; stroke-width: 7; pointer-events: stroke; cursor: pointer; }
-  #map .m-arrow { fill: var(--accent-deep); pointer-events: none; }
-
+  #map .m-hit { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
+  #map .m-arrow { fill: var(--ink-muted); pointer-events: none; }
+  #map .m-trail { fill: none; stroke: var(--warning-fill); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 3; }
   #map g[data-wagon] { cursor: pointer; }
   #map .m-car-edge, #map .m-car-body { fill: none; stroke-linejoin: round; }
-  #map .m-car-edge { stroke: var(--surface); stroke-width: 6; }
-  #map .m-car-body { stroke: var(--accent); stroke-width: 5; }
-  #map .m-car-text { fill: var(--on-accent); font: 700 4.4px var(--font-sans); text-anchor: middle; }
+  #map .m-car-edge { stroke: var(--surface); stroke-width: 8; }
+  #map .m-car-body { stroke: var(--accent); stroke-width: 7; }
+  #map .m-car-text { fill: var(--on-accent); font: 700 5px var(--font-sans); text-anchor: middle; }
   #map .m-car.long .m-car-body { stroke: var(--accent-deep); }
   #map .m-car.long .m-car-text { fill: var(--on-accent-deep); }
   #map .m-car.none .m-car-body { stroke: var(--neutral-fill); }
   #map .m-car.none .m-car-text { fill: var(--on-fill); }
   #map .m-car.broken .m-car-edge { stroke: var(--danger-text); }
-  #map .m-car.broken .m-car-body { stroke: var(--surface-sunken); }
+  #map .m-car.broken .m-car-body { stroke: var(--surface-sunken); stroke-width: 6; }
   #map .m-car.broken .m-car-text { fill: var(--danger-text); }
-  /* не приехавший - пустой контур */
-  #map .m-car.plan .m-car-edge { stroke: var(--accent); stroke-width: 5; stroke-dasharray: 3 1.4; }
-  #map .m-car.plan.long .m-car-edge { stroke: var(--accent-deep); }
-  #map .m-car.plan.none .m-car-edge { stroke: var(--neutral-fill); }
-  #map .m-car.plan.broken .m-car-edge { stroke: var(--danger-text); }
-  #map .m-car.plan .m-car-body { stroke: var(--surface); stroke-width: 3.6; }
-  #map .m-car.plan .m-car-text { fill: var(--ink); }
-  #map .m-car.blocked .m-car-body { stroke: var(--danger-fill); stroke-width: 5; }
-  #map .m-car.risk .m-car-body { stroke: var(--warning-fill); stroke-width: 5; }
-  #map .m-car.picked .m-car-body { stroke: var(--pass-shadow_grey); stroke-width: 5; }
-  #map .m-car.blocked .m-car-text, #map .m-car.risk .m-car-text, #map .m-car.picked .m-car-text { fill: var(--on-fill); }
-
+  #map .m-car.blocked .m-car-body { stroke: var(--danger-fill); }
+  #map .m-car.moving .m-car-body { stroke: var(--warning-fill); }
+  #map .m-car.picked .m-car-body { stroke: var(--pass-shadow_grey); }
+  #map .m-car.blocked .m-car-text, #map .m-car.moving .m-car-text, #map .m-car.picked .m-car-text { fill: var(--on-fill); }
   #map .m-tag { cursor: pointer; }
-  #map .m-tag rect { fill: var(--surface); stroke: var(--accent-deep); stroke-width: 0.7; }
+  #map .m-tag rect { fill: var(--surface); stroke: var(--ink-muted); stroke-width: 0.7; }
   #map .m-tag text { fill: var(--ink); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
-  #map .m-tag.hot rect { fill: var(--success-fill); stroke: var(--success-fill); }
   #map .m-tag.chosen rect { fill: var(--pass-shadow_grey); stroke: var(--pass-shadow_grey); }
-  #map .m-tag.hot text, #map .m-tag.chosen text { fill: var(--on-fill); }
-  #map .m-street, #map .m-gate-text { fill: var(--ink-muted); stroke: var(--surface); paint-order: stroke; font-family: var(--font-sans); font-weight: 500; pointer-events: none; }
-  #map .m-street { text-anchor: middle; }
-  #map .m-gate-text { fill: var(--ink); font-weight: 700; }
+  #map .m-tag.chosen text { fill: var(--on-fill); }
+  #map .m-gate-text { fill: var(--ink); stroke: var(--surface); paint-order: stroke; font-family: var(--font-sans); font-weight: 700; pointer-events: none; }
   #map .m-gate { fill: var(--warning-fill); stroke: var(--surface); stroke-width: 1.5; }
 
-  aside { position: sticky; top: var(--space-3); max-height: calc(100vh - var(--space-5)); overflow-y: auto; }
-  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 300px; padding: var(--space-3); gap: var(--space-3); } }
-  /* В одну колонку: карта, сразу под ней выбранное, затем ворота, и только потом список */
-  @media (max-width: 900px) {
-    main { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-    main > div, aside { display: contents; }
-    #mapPanel { order: 0; } #inspect { order: 1; } aside .panel { order: 2; } aside #inspect { order: 1; } #listPanel { order: 3; }
-    #map { touch-action: pan-y; }
-  }
+  /* План */
+  aside { position: sticky; top: var(--space-3); }
+  .summary { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: var(--text-caption); color: var(--danger-text); }
+  .summary:empty { display: none; }
+  h2 .ad-badge { vertical-align: 2px; margin-left: 4px; }
+  .summary b { font-weight: 700; }
+  .stepper { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+  .stepper .count { flex: 1; text-align: center; font: var(--text-label); }
+  .stepper .ad-btn { min-height: 40px; }
+  .plan-list { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 280px; overflow-y: auto; }
+  .plan-list button { width: 100%; display: grid; grid-template-columns: 18px 28px 1fr; align-items: baseline; row-gap: 0; gap: var(--space-2); padding: 6px 8px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
+  .plan-list button:hover { border-color: var(--accent-deep); }
+  .plan-list button[aria-current="step"] { border: 2px solid var(--warning-fill); }
+  .plan-list .n { font-weight: 700; color: var(--ink-muted); }
+  .plan-list .w { font-weight: 700; }
+  .plan-list .side, .plan-list .how { color: var(--ink-muted); }
+  .plan-list .how { grid-column: 3; }
+  .plan-list .how:empty { display: none; }
+  .plan-list .route { white-space: nowrap; }
+  .plan-list .first { grid-column: 2 / -1; color: var(--ink-muted); }
+  #msg { min-height: 20px; margin: var(--space-2) 0 0; font: var(--text-caption); color: var(--warning-text); }
+
+  /* Карточка выбранного */
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
   .card-head h2 { margin-bottom: var(--space-2); }
-  /* крестик по правилам рабочего места: простой, на белом, 32 px */
   .btn-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font: 400 22px/1 var(--font-sans); cursor: pointer; }
   .btn-close:hover { background: var(--surface-sunken); }
   .facts { margin: var(--space-2) 0 0; display: grid; gap: 4px; font: var(--text-caption); }
@@ -160,103 +111,101 @@
     border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
   .queue button:hover { border-color: var(--accent-deep); }
   .queue button.is-blocked { border-color: var(--danger-fill); color: var(--danger-text); }
-  .steps { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); font: var(--text-caption); }
-  .tname { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font-family: var(--font-sans); }
-  .tname:hover { color: var(--accent-text); }
 
-  /* Перестановки */
-  #map .m-trail { fill: none; stroke: var(--warning-fill); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 3; }
-  #map .m-car.moving .m-car-body { stroke: var(--warning-fill); stroke-width: 5; }
-  #map .m-car.moving .m-car-text { fill: var(--on-fill); }
-  .wagon.moving { background: var(--warning-fill); color: var(--on-fill); border: 2px solid var(--warning-fill); }
-  .summary { display: grid; gap: var(--space-2); font: var(--text-caption); }
-  .summary p { margin: 0; }
-  .summary b { font-weight: 700; }
-  .stepper { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
-  .stepper .count { flex: 1; text-align: center; font: var(--text-label); }
-  .stepper .ad-btn { min-height: 40px; }
-  .now { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg); font: var(--text-caption); }
-  .now b { display: block; font: var(--text-label); margin-bottom: 2px; }
-  .plan-list { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 300px; overflow-y: auto; }
-  .plan-list button { width: 100%; display: grid; grid-template-columns: 28px 1fr; gap: var(--space-2); padding: 6px 8px;
-    border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
-  .plan-list button:hover { border-color: var(--accent-deep); }
-  .plan-list button[aria-current="step"] { border: 2px solid var(--warning-fill); }
-  .plan-list .n { font-weight: 700; color: var(--ink-muted); }
-  .out-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 2px; max-height: 320px; overflow-y: auto; font: var(--text-caption); }
-  .out-list li { display: grid; grid-template-columns: 42px 1fr auto; gap: var(--space-2); align-items: center; padding: 4px 6px; border-radius: 8px; }
-  .out-list li:nth-child(odd) { background: var(--bg); }
-  .out-list .t { font-weight: 700; }
-  .out-list .ad-badge { height: 22px; font-size: 11px; }
-  .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+  /* Таблица ввода */
+  .grid-wrap { overflow-x: auto; }
+  .grid { width: 100%; border-collapse: collapse; font: var(--text-caption); }
+  .grid th { text-align: left; font-weight: 500; color: var(--ink-muted); padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .grid td { padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .grid .group td { padding-top: var(--space-3); font: var(--text-label); color: var(--ink-muted); border-bottom: 0; }
+  .grid .tname { width: 56px; font: var(--text-label); font-weight: 700; }
+  .grid .fill { width: 150px; white-space: nowrap; color: var(--ink-muted); }
+  .grid .fill.over { color: var(--danger-text); font-weight: 700; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .cell { width: 58px; height: 32px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    color: var(--ink); font: 500 14px/1 var(--font-sans); text-align: center; }
+  .cell:hover { border-color: var(--accent-deep); }
+  .cell:focus { outline: none; border-color: var(--accent-deep); box-shadow: 0 0 0 1px var(--accent-deep); }
+  .cell.bad { border-color: var(--danger-fill); color: var(--danger-text); }
+  .cell.broken { background: var(--surface-sunken); color: var(--danger-text); }
+  .add { width: 32px; height: 32px; border: 1px dashed var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink-muted);
+    font: 400 18px/1 var(--font-sans); cursor: pointer; }
+  .add:hover { border-color: var(--accent-deep); color: var(--accent-text); }
+  .arrow { color: var(--ink-muted); font-size: 12px; margin-right: 2px; }
+  #arrError { min-height: 20px; margin: var(--space-2) 0 0; }
+
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-3); } }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; }
+    #map { touch-action: pan-y; }
+  }
+  @media (max-width: 600px) {
+    main { padding: var(--space-3) var(--space-4) 0; }
+    .wide { margin: 0 var(--space-4) var(--space-3); }
+    .bar { padding-left: var(--space-4); padding-right: var(--space-4); }
+  }
 </style>
 </head>
 <body>
 <header class="bar">
   <img class="bar__logo" src="ds/logo.svg" alt="AUTODISP">
-  <h1>Перестановка трамваев · парк № 8</h1>
+  <h1>Расстановка вагонов · парк № 8</h1>
   <div class="bar__stats">
     <span class="ad-badge ad-badge--info" id="sCount">–</span>
     <span class="ad-badge ad-badge--neutral" id="sState">–</span>
   </div>
 </header>
-<div class="notice">
-  <span class="ad-badge ad-badge--warning">Учебный режим</span>
-  <span>Вагоны и выходы вымышлены, время манёвров не считается. Схема путей - по OpenStreetMap, депо её не проверяло.</span>
-</div>
 <main>
-  <div>
-    <section class="panel" id="mapPanel">
-      <h2>Депо <small>нажмите на вагон или путь</small></h2>
-      <div class="map-tools" role="group" aria-label="Вид карты">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="tracks" aria-pressed="true">Пути крупно</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="depot" aria-pressed="false">Всё депо</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="streets" aria-pressed="false">С улицами</button>
-        <button class="ad-btn ad-btn--sm btn-plain zoom push" type="button" id="zoomOut" aria-label="Отдалить">−</button>
-        <button class="ad-btn ad-btn--sm btn-plain zoom" type="button" id="zoomIn" aria-label="Приблизить">+</button>
+  <section class="panel" id="mapPanel">
+    <h2>Схема депо</h2>
+    <div class="map-wrap">
+      <svg id="map" role="img" aria-label="Схема путей трамвайного парка № 8 с вагонами"></svg>
+      <div class="zoom-box">
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="zoomIn" aria-label="Приблизить">+</button>
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="zoomOut" aria-label="Отдалить">−</button>
       </div>
-      <svg id="map" role="img" aria-label="Карта трамвайного парка № 8 с путями и вагонами"></svg>
-      <div class="legend">
-        <span><i style="background:var(--accent)"></i>короткий вагон</span>
-        <span><i style="background:var(--accent-deep)"></i>длинный</span>
-        <span><i style="background:var(--neutral-fill)"></i>в резерве</span>
-        <span><i style="border:2px solid var(--danger-text);background:var(--surface-sunken)"></i>неисправный</span>
-        <span><i style="background:var(--danger-fill)"></i>утром не выедет, как стоит</span>
-        <span><i style="background:var(--warning-fill)"></i>едет на этом шаге, пунктир - его путь</span>
-        <span>▶ сторона выезда с пути</span>
-      </div>
-      <div class="caption muted" id="credit" style="margin-top:var(--space-2)"></div>
-    </section>
-    <section class="panel" id="listPanel">
-      <h2>Пути списком <small>слева край у выезда: левый вагон выезжает первым</small></h2>
-      <div id="tracks"></div>
-    </section>
-  </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>короткий вагон</span>
+      <span><i style="background:var(--accent-deep)"></i>длинный вагон</span>
+      <span><i style="background:var(--neutral-fill)"></i>в резерве</span>
+      <span><i style="border:2px solid var(--danger-text);background:var(--surface-sunken)"></i>неисправен</span>
+      <span><i style="background:var(--danger-fill)"></i>переставить</span>
+      <span><i style="background:var(--warning-fill)"></i>едет сейчас</span>
+      <span>▶ сторона выезда</span>
+    </div>
+  </section>
   <aside>
     <section class="panel" id="inspect" hidden></section>
     <section class="panel">
-      <h2>План на ночь</h2>
-      <div class="summary" id="summary"></div>
+      <h2>Перестановки <span class="ad-badge ad-badge--info" id="moveCount"></span></h2>
+      <ul class="summary" id="summary"></ul>
       <div class="stepper">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bPrev">◀ Назад</button>
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bPrev" aria-label="Предыдущая перестановка">◀</button>
         <span class="count" id="stepCount" aria-live="polite"></span>
-        <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="bNext">Дальше ▶</button>
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bNext" aria-label="Следующая перестановка">▶</button>
       </div>
-      <div class="now" id="stepNow"></div>
       <ol class="plan-list" id="stepList"></ol>
-      <div class="tools">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bShuffle">Другая ночь</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bReset">Сбросить</button>
-      </div>
       <p id="msg" role="status"></p>
-    </section>
-    <section class="panel">
-      <h2>Утром <small>после перестановок</small></h2>
-      <div class="caption muted" id="outNote"></div>
-      <ol class="out-list" id="outList"></ol>
     </section>
   </aside>
 </main>
+
+<section class="panel wide" id="inputPanel">
+  <h2>Как стоят вагоны</h2>
+  <div class="tools">
+    <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="bArrange">Рассчитать</button>
+    <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bFile">Загрузить файл</button>
+    <input type="file" id="file" accept=".csv,.xlsx,.json,.txt" hidden>
+    <a class="ad-btn ad-btn--sm btn-plain" href="/api/template" download="rasstanovka.csv">Скачать шаблон</a>
+    <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bClear">Очистить</button>
+  </div>
+  <p id="arrError" class="caption error" role="alert"></p>
+  <div class="grid-wrap"><table class="grid" id="grid"></table></div>
+  <datalist id="wagonList"></datalist>
+</section>
+
 <script src="ds/bundle.js"></script>
 <script src="map.js"></script>
 <script>
@@ -267,6 +216,7 @@ let selected = null;        // {type: "wagon"|"track", id}
 
 // «З6» на экране читается как «36», поэтому пути через здание показываем как «Зд6».
 const pretty = text => String(text).replace(/З(?=\d)/g, "Зд");
+const short = id => id.replace(/^Т-0?/, "");
 const plural = (n, one, few, many) => {
   const a = n % 10, b = n % 100;
   return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many;
@@ -303,10 +253,10 @@ function lock(){
   const last = plan ? plan.steps.length : 0;
   $("bPrev").disabled = busy || step === 0;
   $("bNext").disabled = busy || step >= last;
-  $("bShuffle").disabled = $("bReset").disabled = busy;
+  ["bArrange", "bFile", "bClear"].forEach(id => $(id).disabled = busy);
 }
 
-/* ---------- что показывать на текущем шаге */
+/* ---------- текущий шаг */
 
 const view = () => step === 0 ? plan.start : plan.steps[step - 1];
 const outOf = () => Object.fromEntries(plan.morning.filter(m => m.wagon).map(m => [m.wagon, m]));
@@ -321,16 +271,16 @@ function tracksNow(){
     })}));
 }
 
-function load(next, keepStep){
-  plan = next;
-  if (!keepStep) step = 0;
+function load(next){
+  plan = next; step = 0;
   if (selected && selected.type === "wagon" && !plan.wagons[selected.id]) selected = null;
-  drawSummary(); drawSteps(); drawMorning(); refresh();
+  $("arrError").textContent = "";
+  drawSummary(); drawSteps(); drawGrid(plan.start.rows); refresh();
 }
 
 function refresh(){
   const tracks = tracksNow();
-  drawList(tracks); drawCard(tracks); drawStep(); lock();
+  drawCard(tracks); drawStep(); lock();
   const now = step ? plan.steps[step - 1] : null;
   map.update({tracks, gap_m: plan.gap_m}, {
     picked: selected && selected.type === "wagon" ? selected.id : null,
@@ -340,77 +290,49 @@ function refresh(){
 
 function go(n){ step = Math.max(0, Math.min(plan.steps.length, n)); refresh(); }
 
-/* ---------- правая колонка */
+/* ---------- план */
 
 function drawSummary(){
   const s = plan.summary, box = $("summary"); box.textContent = "";
-  const p = (html) => { const node = el("p"); node.append(...html); box.append(node); };
+  // Показываем только то, что требует решения диспетчера.
+  const li = (...parts) => { const node = el("li"); node.append(...parts); box.append(node); };
   const b = text => el("b","",text);
-  p([plan.shuffled ? "Вагоны встали в другом порядке заезда: " : "Вагоны встали так, как заезжали: ",
-     "путь за путём, каждый следующий - в конец пути."]);
-  if (s.before) p(["Если ничего не трогать, утром ", b(s.before + " " + plural(s.before, "вагон", "вагона", "вагонов")),
-                   " не смогут выехать сразу: перед ними стоят те, кому выезжать позже."]);
-  else p(["Даже без перестановок утром все выезжают по порядку."]);
-  if (s.moves) p(["Нужно ", b(s.moves + " " + plural(s.moves, "перестановка", "перестановки", "перестановок")),
-                  ". После них каждый выход забирает первый вагон на своём пути и уезжает вперёд."]);
-  if (s.trapped) p([b(s.trapped + " " + plural(s.trapped, "вагон зажат", "вагона зажаты", "вагонов зажаты")),
-                    " между неисправными: без буксировки их не вывести."]);
-  if (s.missing) p([b(s.missing + " " + plural(s.missing, "выходу", "выходам", "выходам")),
-                    " не хватает исправных вагонов нужной модели - перестановки тут не помогут."]);
-  badge(s);
+  if (s.trapped.length) li("Зажаты неисправными вагонами, нужна буксировка: ", b(s.trapped.map(short).join(", ")));
+  if (s.missing) li("Не хватает исправных вагонов на ", b(s.missing + " " + plural(s.missing, "выход", "выхода", "выходов")));
+  if (s.after) li("Без вагона у выезда останется ", b(s.after + " " + plural(s.after, "выход", "выхода", "выходов")));
+  if (!s.optimal && s.moves) li("Возможно, хватит " + s.lower + " " + plural(s.lower, "перестановки", "перестановок", "перестановок"));
+  $("moveCount").textContent = s.moves;
+  const nw = Object.keys(plan.wagons).length;
+  $("sCount").textContent = nw + " " + plural(nw, "вагон", "вагона", "вагонов") + " · " + plan.runs + " " + plural(plan.runs, "выход", "выхода", "выходов") + " на линию";
+  const left = s.after + s.missing + s.trapped.length;
+  $("sState").className = "ad-badge ad-badge--" + (left ? "danger" : "success");
+  $("sState").textContent = left ? "Утром выедут не все" : "Утром выедут все";
 }
 
-function badge(s){
-  $("sCount").textContent = Object.keys(plan.wagons).length + " вагонов · " + plan.runs + " выходов утром";
-  const left = s.after + s.missing;
-  $("sState").className = "ad-badge ad-badge--" + (left ? "danger" : "success");
-  $("sState").textContent = left ? "После плана есть проблемы: " + left : "После плана все выезжают";
-}
+const side = (track, text) => [el("span","", track + ", "), el("span","side", text)];
 
 function drawSteps(){
   const list = $("stepList"); list.textContent = "";
-  const items = [{n: 0, title: "Как стоят после заезда"}].concat(plan.steps);
-  items.forEach(item => {
+  const row = (n, ...cells) => {
     const li = el("li"), b = el("button"); b.type = "button";
-    b.append(el("span","n", item.n ? item.n + "." : "-"), el("span","", item.title));
-    b.addEventListener("click", () => go(item.n));
+    b.append(el("span","n", String(n)), ...cells);
+    b.addEventListener("click", () => go(n));
     li.append(b); list.append(li);
+  };
+  row(0, el("span","first", plan.steps.length ? "Исходная расстановка" : "Перестановки не нужны"));
+  plan.steps.forEach(s => {
+    const route = el("span","route");
+    route.append(...side(s.from, s.from_side === "head" ? "с выезда" : "с конца"), el("span","side"," → "),
+                 ...side(s.to, s.to_side === "head" ? "к выезду" : "в конец"));
+    row(s.n, el("span","w", short(s.wagon)), route, el("span","how", s.how));
   });
 }
 
 function drawStep(){
-  $("stepCount").textContent = plan.steps.length ? "Шаг " + step + " из " + plan.steps.length : "Перестановки не нужны";
-  const box = $("stepNow"); box.textContent = "";
-  if (step === 0){
-    const red = plan.start.blocked.length;
-    box.append(el("b","","Как стоят после заезда"),
-      el("span","", red ? "Красным - вагоны, которые утром не выедут, как стоят. Нажимайте «Дальше»."
-                        : "Все вагоны утром выедут сами."));
-  } else {
-    const s = plan.steps[step - 1], red = s.blocked.length;
-    box.append(el("b","", step + ". " + s.title), el("span","", s.how + ". "),
-      el("span","", red ? "Ещё не выедут, как стоят: " + red : "Теперь все утром выезжают сами."));
-  }
+  $("stepCount").textContent = plan.steps.length ? step + " / " + plan.steps.length : "—";
   document.querySelectorAll("#stepList button").forEach((b, i) => {
     if (i === step){ b.setAttribute("aria-current","step"); b.scrollIntoView({block:"nearest"}); }
     else b.removeAttribute("aria-current");
-  });
-}
-
-function drawMorning(){
-  const list = $("outList"); list.textContent = "";
-  const clean = plan.morning.filter(m => m.clean).length;
-  $("outNote").textContent = "Выходы по порядку времени. Сразу и вперёд: " + clean + " из " + plan.morning.length + ".";
-  plan.morning.forEach(m => {
-    const li = el("li");
-    li.append(el("span","t", m.time),
-      el("span","", "маршрут " + m.route + (m.wagon ? " · " + m.wagon + " с пути " + m.track : "")));
-    if (!m.wagon) li.append(el("span","ad-badge ad-badge--danger","нет вагона"));
-    else if (m.trapped) li.append(el("span","ad-badge ad-badge--danger","нужна буксировка"));
-    else if (!m.clean) li.append(el("span","ad-badge ad-badge--warning","с манёвром"));
-    else li.append(el("span",""));
-    if (m.wagon){ li.style.cursor = "pointer"; li.addEventListener("click", () => select("wagon", m.wagon)); }
-    list.append(li);
   });
 }
 
@@ -432,15 +354,14 @@ function drawCard(tracks){
   if (selected.type === "track"){
     const track = tracks.find(t => t.id === selected.id);
     cardHead(card, "Путь " + track.id);
-    const facts = el("div","facts");
-    facts.append(el("div","", (track.covered ? "Под крышей" : "Открытый") + ", " + Math.round(track.length_m) + " м, вагонов: " + track.wagons.length));
-    card.append(facts);
-    if (!track.wagons.length){ card.append(el("p","caption muted","Путь пустой.")); return; }
-    card.append(el("p","caption muted","Очередь на выезд, первый выезжает первым:"));
+    const k = track.wagons.length;
+    card.append(el("div","facts", (track.covered ? "Крытый" : "Открытый") + ", " + Math.round(track.length_m) + " м, " +
+                                  (k ? k + " " + plural(k, "вагон", "вагона", "вагонов") : "свободен")));
+    if (!track.wagons.length) return;
     const queue = el("ol","queue");
     track.wagons.forEach((w, i) => {
       const li = el("li"), b = el("button", w.blocked ? "is-blocked" : ""); b.type = "button";
-      b.append(el("span","", (i + 1) + ". " + w.id), el("span","", !w.ok ? "неисправен" : w.departure ? "выезд " + w.departure : "резерв"));
+      b.append(el("span","", (i + 1) + ". " + short(w.id)), el("span","", !w.ok ? "неисправен" : w.blocked ? "переставить" : !w.run ? "в резерве" : ""));
       b.addEventListener("click", () => select("wagon", w.id));
       li.append(b); queue.append(li);
     });
@@ -450,69 +371,131 @@ function drawCard(tracks){
   const id = selected.id, info = plan.wagons[id];
   const track = tracks.find(t => t.wagons.some(w => w.id === id));
   const index = track.wagons.findIndex(w => w.id === id), w = track.wagons[index];
-  cardHead(card, "Вагон " + id);
+  cardHead(card, "Вагон " + short(id));
   const facts = el("div","facts");
-  facts.append(el("div","", info.model[0].toUpperCase() + info.model.slice(1) + ", " + info.length_m + " м" + (info.ok ? "" : ", неисправен")),
-    el("div","", "Стоит на пути " + track.id + ", " + (index === 0 ? "первым у выезда" : (index + 1) + "-м от выезда")),
-    el("div","", !info.ok ? "Утром не выезжает" : w.departure ? "Утром: маршрут " + w.route + ", выезд в " + w.departure : "Утром остаётся в резерве"));
-  if (w.blocked) facts.append(el("div","error","Как стоит сейчас - утром не выедет: перед ним те, кому выезжать позже."));
+  facts.append(el("div","", info.model[0].toUpperCase() + info.model.slice(1) + ", " + info.length_m + " м" + (info.ok ? "" : ", неисправен") + (w.ok && !w.run ? ", в резерве" : "")),
+    el("div","", "Путь " + track.id + ", " + (index + 1) + "-й от выезда"));
+  if (w.blocked) facts.append(el("div","error","Нужно переставить"));
   card.append(facts);
   const row = el("div","tools");
-  row.append(button("btn-plain", "Весь путь " + track.id, () => select("track", track.id)));
-  if (info.can_toggle) row.append(button("btn-plain", info.ok ? "Сломался - утром не выйдет" : "Починили",
-    () => work("Пересчитываю план…", async () => { load(await call("/api/broken", {wagon: id})); $("msg").textContent = ""; })));
+  row.append(button("btn-plain", "Открыть путь " + track.id, () => select("track", track.id)));
+  if (info.can_toggle) row.append(button("btn-plain", info.ok ? "Отметить неисправным" : "Отметить исправным",
+    () => work("Считаю…", async () => load(await call("/api/broken", {wagon: id})))));
   card.append(row);
 }
 
-/* ---------- список путей */
+/* ---------- таблица ввода */
 
-function drawList(tracks){
-  const box = $("tracks"); box.textContent = "";
-  const longest = Math.max(...tracks.map(t => t.length_m));
-  const now = step ? plan.steps[step - 1].wagon : null;
-  const groups = [["Ю", "Открытые, южная группа"], ["З", "Через здание"], ["П", "Остальные пути"]];
+function drawGrid(rows){
+  const table = $("grid"); table.textContent = "";
+  const head = el("tr");
+  head.append(el("th","","Путь"), el("th","","Вагоны"), el("th","","Занято"));
+  table.append(head);
+  const list = $("wagonList"); list.textContent = "";
+  Object.keys(plan.wagons).forEach(w => { const o = el("option"); o.value = short(w); list.append(o); });
+  const groups = [["Ю", "Открытая площадка"], ["З", "В здании"], ["П", "Прочие пути"]];
   for (const [letter, title] of groups){
-    box.append(el("div","group", title));
-    for (const track of tracks.filter(t => t.id[0] === letter)){
-      const line = el("div","track"); line.dataset.track = track.id;
-      if (selected && selected.type === "track" && selected.id === track.id) line.classList.add("hot");
-      const name = el("button","tname", track.id); name.type = "button"; name.append(el("small","", Math.round(track.length_m) + " м"));
-      name.addEventListener("click", () => select("track", track.id));
-      const rail = el("div","rail"); rail.style.width = (100 * track.length_m / longest) + "%";
-      for (const w of track.wagons){
-        const car = el("button","wagon"); car.type = "button"; car.dataset.wagon = w.id;
-        if (w.length_m > 25) car.classList.add("long");
-        if (!w.run) car.classList.add("none");
-        if (!w.ok) car.classList.add("broken");
-        if (w.blocked) car.classList.add("blocked");
-        if (w.id === now) car.classList.add("moving");
-        if (selected && selected.type === "wagon" && selected.id === w.id) car.classList.add("picked");
-        car.style.width = (100 * w.length_m / track.length_m) + "%";
-        car.append(el("b","", w.id.replace("Т-","")), el("span","", w.departure || (w.ok ? "рез." : "неиспр.")));
-        car.title = w.id + (!w.ok ? " · неисправен" : w.departure ? " · выезд " + w.departure : " · резерв");
-        car.setAttribute("aria-label", car.title);
-        car.addEventListener("click", () => select("wagon", w.id));
-        rail.append(car);
-      }
-      line.append(name, rail); box.append(line);
+    const g = el("tr","group"), td = el("td","",title); td.colSpan = 3; g.append(td); table.append(g);
+    for (const t of plan.tracks.filter(t => t.id[0] === letter)){
+      const tr = el("tr"); tr.dataset.track = t.id;
+      const cells = el("div","cells");
+      cells.append(el("span","arrow","▶"));
+      (rows[t.id] || []).forEach(w => cells.append(cellInput(short(w))));
+      const add = el("button","add","+"); add.type = "button"; add.title = "Добавить вагон на путь " + pretty(t.id);
+      add.setAttribute("aria-label", add.title);
+      add.addEventListener("click", () => { const c = cellInput(""); add.before(c); c.focus(); check(); });
+      cells.append(add);
+      const name = el("td","tname", t.id), body = el("td"), fill = el("td","fill");
+      body.append(cells); tr.append(name, body, fill); table.append(tr);
     }
   }
+  check();
+}
+
+function cellInput(value){
+  const c = el("input","cell"); c.value = value; c.setAttribute("list","wagonList");
+  c.setAttribute("aria-label","Номер вагона"); c.autocomplete = "off"; c.inputMode = "numeric";
+  c.addEventListener("input", check);
+  c.addEventListener("keydown", e => {
+    if (e.key === "Enter"){
+      e.preventDefault();
+      const next = cellInput(""); c.after(next); next.focus(); check();
+    } else if (e.key === "Backspace" && !c.value){
+      e.preventDefault();
+      const prev = c.previousElementSibling;
+      c.remove(); check();
+      if (prev && prev.classList.contains("cell")) prev.focus();
+    }
+  });
+  return c;
+}
+
+const fullId = v => {
+  const s = v.trim().toUpperCase().replace(/^T-/, "Т-").replace(/^Т-/, "");
+  return s ? "Т-" + (s.length === 1 ? "0" + s : s) : "";
+};
+
+/* Подсветка ошибок прямо в таблице: нет такого вагона, вагон дважды, путь переполнен. */
+function check(){
+  const seen = {};
+  document.querySelectorAll("#grid .cell").forEach(c => {
+    const id = fullId(c.value); if (id) seen[id] = (seen[id] || 0) + 1;
+  });
+  document.querySelectorAll("#grid tr[data-track]").forEach(tr => {
+    const t = plan.tracks.find(x => x.id === tr.dataset.track);
+    let used = 0, n = 0;
+    tr.querySelectorAll(".cell").forEach(c => {
+      const id = fullId(c.value), w = plan.wagons[id];
+      c.classList.toggle("bad", Boolean(id) && (!w || seen[id] > 1));
+      c.classList.toggle("broken", Boolean(w) && !w.ok);
+      const n0 = short(id);
+      c.title = !id ? "" : !w ? "Такого вагона нет" : seen[id] > 1 ? n0 + " указан дважды" : w.ok ? w.model : "неисправен";
+      if (w){ used += w.length_m + (n ? plan.gap_m : 0); n++; }
+    });
+    const fill = tr.querySelector(".fill");
+    fill.textContent = n ? n + " " + plural(n, "вагон", "вагона", "вагонов") + ", " + Math.round(used) + " из " + Math.round(t.capacity_m) + " м" : "пусто";
+    fill.classList.toggle("over", used > t.capacity_m);
+  });
+}
+
+function gridText(){
+  return [...document.querySelectorAll("#grid tr[data-track]")].map(tr => {
+    const ids = [...tr.querySelectorAll(".cell")].map(c => fullId(c.value)).filter(Boolean);
+    return ids.length ? tr.dataset.track + ": " + ids.join(", ") : "";
+  }).filter(Boolean).join("\n");
 }
 
 /* ---------- кнопки */
 
 $("bPrev").addEventListener("click", () => go(step - 1));
 $("bNext").addEventListener("click", () => go(step + 1));
-$("bShuffle").addEventListener("click", () => work("Считаю новую ночь…", async () => load(await call("/api/shuffle", {}))));
-$("bReset").addEventListener("click", () => work("Сбрасываю…", async () => load(await call("/api/reset", {}))));
-document.querySelectorAll("[data-view]").forEach(node => node.addEventListener("click", () => {
-  map.show(node.dataset.view); pressed(node.dataset.view);
-}));
-function pressed(view){
-  document.querySelectorAll("[data-view]").forEach(n => n.setAttribute("aria-pressed", String(n.dataset.view === view)));
-}
-$("zoomIn").addEventListener("click", () => { map.zoomIn(); pressed(null); });
-$("zoomOut").addEventListener("click", () => { map.zoomOut(); pressed(null); });
+$("bArrange").addEventListener("click", () => {
+  const text = gridText();
+  work("Считаю…", async () => {
+    try { load(await call("/api/arrange", {text})); $("mapPanel").scrollIntoView({behavior: "smooth"}); }
+    catch (error) { $("arrError").textContent = pretty(error.message); }
+  });
+});
+$("bFile").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  if (file.size > 2000000){ $("arrError").textContent = "Файл больше 2 МБ"; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const bytes = new Uint8Array(reader.result);
+    let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    work("Читаю файл…", async () => {
+      try { load(await call("/api/upload", {name: file.name, data: btoa(bin)})); }
+      catch (error) { $("arrError").textContent = pretty(error.message); }
+    });
+    $("file").value = "";
+  };
+  reader.readAsArrayBuffer(file);
+});
+$("bClear").addEventListener("click", () => { drawGrid({}); $("arrError").textContent = ""; });
+$("zoomIn").addEventListener("click", () => map.zoomIn());
+$("zoomOut").addEventListener("click", () => map.zoomOut());
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, select, textarea")) return;
   if (e.key === "Escape" && selected) select(null);
@@ -523,7 +506,6 @@ document.addEventListener("keydown", e => {
 work("Считаю план…", async () => {
   const geo = await call("/geometry");
   map = DepotMap($("map"), geo, {name: pretty, track: id => select("track", id), wagon: id => select("wagon", id)});
-  $("credit").textContent = "Тащите карту мышью, приближайте кнопками или щипком. Данные карты: " + geo.source;
   load(await call("/api/plan"));
 });
 </script>

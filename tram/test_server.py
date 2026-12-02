@@ -1,3 +1,4 @@
+import base64
 import json
 import threading
 import unittest
@@ -47,6 +48,53 @@ class Actions(unittest.TestCase):
         self.assertEqual(session.view()["start"]["rows"], first)
 
 
+class Arrange(unittest.TestCase):
+    def test_text_round_trip_and_short_numbers(self):
+        session = Session()
+        text = session.view()["text"]
+        moves = session.view()["summary"]["moves"]
+        session.arrange(text)
+        self.assertEqual(session.view()["summary"]["moves"], moves)
+        self.assertTrue(session.view()["typed"])
+        # номера без «Т-», без ведущего нуля и с латинской T тоже понимаются
+        short = text.replace("Т-0", "").replace("Т-", "T-")
+        session.arrange(short)
+        self.assertEqual(session.view()["text"], text)
+
+    def test_mistakes_are_explained(self):
+        session = Session()
+        text = session.view()["text"]
+        lines = text.splitlines()
+        with self.assertRaisesRegex(Refused, "нет пути"):
+            session.arrange(text + "\nЮ99: ")
+        with self.assertRaisesRegex(Refused, "уже стоит"):
+            first = lines[0].split(":")[1].split(",")[0].strip()
+            session.arrange(text + "\nП1: " + first)
+        with self.assertRaisesRegex(Refused, "не указаны на путях"):
+            session.arrange("\n".join(lines[1:]))
+        with self.assertRaisesRegex(Refused, "путь: вагоны"):
+            session.arrange("просто текст")
+        self.assertEqual(session.view()["text"], text)       # при ошибке расстановка не меняется
+
+    def test_moving_wagons_onto_one_track_reports_capacity(self):
+        session = Session()
+        everyone = ", ".join(w for row in session.view()["start"]["rows"].values() for w in row)
+        with self.assertRaisesRegex(Refused, "не помещается"):
+            session.arrange("Ю1: " + everyone)
+
+    def test_plan_is_minimal_and_report_fields(self):
+        view = Session().view()
+        s = view["summary"]
+        self.assertTrue(s["optimal"])
+        self.assertEqual(s["moves"], s["lower"])
+        self.assertEqual(view["start"]["blocked"], [step["wagon"] for step in view["steps"]])
+        for step in view["steps"]:
+            self.assertIn(step["from_side"], ("head", "tail"))
+            self.assertIn(step["to_side"], ("head", "tail"))
+        placed = sorted(w for row in view["final"].values() for w in row)
+        self.assertEqual(placed, sorted(view["wagons"]))
+
+
 class Http(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -84,7 +132,10 @@ class Http(unittest.TestCase):
 
     def test_page_has_no_gate_or_night_controls(self):
         page = self.request("/")[1].decode("utf-8")
-        for gone in ("У ворот", "Куда ставить", "Ход ночи", "+10 по плану"):
+        for gone in ("У ворот", "Куда ставить", "Ход ночи", "+10 по плану", "Пути списком", "outList", "С улицами",
+                     "Учебный режим", "вымышлен", "Стоянки крупно", "Вся схема", "geo.source", "Случайная ночь",
+                     "Сбросить", "Отчёт для печати", "Перестановки за ночь", "Расписание выпуска", "вагон у выезда",
+                     "Минимум доказан", "по разу каждый", "Дальше", "Назад"):
             self.assertNotIn(gone, page)
 
     def test_geometry_has_all_parking_tracks(self):
@@ -93,13 +144,46 @@ class Http(unittest.TestCase):
         ids = {t["id"] for t in plan["tracks"]}
         self.assertEqual(set(geo["tracks"]), ids)
         self.assertEqual(set(geo["exit_end"]), ids)
-        for key in ("streets", "buildings", "labels", "line", "gate", "area", "background"):
+        for key in ("gate", "bounds", "background"):
             self.assertTrue(geo[key], key)
+        for gone in ("streets", "buildings", "labels"):
+            self.assertNotIn(gone, geo)            # схема без улиц и зданий
+        # пути на схеме лежат почти горизонтально
+        for name in ("Ю1", "Ю7", "З1", "З7"):
+            p = geo["tracks"][name]
+            dx, dy = abs(p[-1][0] - p[0][0]), abs(p[-1][1] - p[0][1])
+            self.assertLess(dy, dx * 0.3, name)
+
+    def test_trails_are_drawn_on_the_scheme(self):
+        # путь манёвра должен начинаться и кончаться на путях схемы, а не в координатах карты
+        geo = json.loads(self.request("/geometry")[1])
+        plan = json.loads(self.request("/api/plan")[1])
+        tracks = [p for line in geo["tracks"].values() for p in line] + [p for line in geo["background"] for p in line]
+        for step in plan["steps"]:
+            for line in step["trail"]:
+                for x, y in (line[0], line[-1]):
+                    nearest = min((x - p[0]) ** 2 + (y - p[1]) ** 2 for p in tracks)
+                    self.assertLess(nearest, 1.0, step["title"])
 
     def test_post_needs_json_type_and_local_host(self):
         self.assertEqual(self.request("/api/reset", b"{}")[0], 403)
         headers = {"Content-Type": "application/json", "Host": "example.com"}
         self.assertEqual(self.request("/api/reset", b"{}", headers)[0], 403)
+
+    def test_template_and_upload(self):
+        status, body = self.request("/api/template")
+        self.assertEqual(status, 200)
+        text = body.decode("utf-8-sig")
+        self.assertTrue(text.startswith("Путь;Позиция;Вагон"))
+        headers = {"Content-Type": "application/json"}
+        payload = json.dumps({"name": "r.csv", "data": base64.b64encode(text.encode()).decode()}).encode()
+        status, body = self.request("/api/upload", payload, headers)
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(body)["typed"])
+        bad = json.dumps({"name": "r.xls", "data": base64.b64encode(b"x").decode()}).encode()
+        status, body = self.request("/api/upload", bad, headers)
+        self.assertEqual(status, 409)
+        self.assertIn(".xls", json.loads(body)["error"])
 
     def test_errors_are_words(self):
         headers = {"Content-Type": "application/json"}
