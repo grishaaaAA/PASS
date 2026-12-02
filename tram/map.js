@@ -42,13 +42,42 @@ window.DepotMap = function (svg, geo, handlers) {
     return {x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)};
   };
   const pad = (b, m) => ({x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m});
+  // Стоянки Ю и Зд и пути, где сейчас стоят вагоны.
+  const parked = () => Object.entries(geo.tracks)
+    .filter(([id]) => /^[ЮЗ]/.test(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
+    .flatMap(([, p]) => p);
   const PRESETS = {
     // Основные пути с вагонами и манёвр текущего шага.
-    tracks: () => pad(bounds(Object.entries(geo.tracks)
-      .filter(([id]) => /^[ЮЗ]/.test(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
-      .flatMap(([, p]) => p).concat((marks.trail || []).flat())), 12),
+    tracks: () => pad(bounds(parked().concat((marks.trail || []).flat())), 12),
     depot: () => ({...geo.bounds}),
   };
+
+  /* Рабочая зона: стоянки Ю и Зд, пути с вагонами и все манёвры ночи (marks.area).
+     Дальше неё схему не отдалить и не увести. */
+  const AREA = () => {
+    const used = new Set((marks.area && marks.area.tracks) || []);
+    return pad(bounds(Object.entries(geo.tracks)
+      .filter(([id]) => /^[ЮЗ]/.test(id) || used.has(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
+      .flatMap(([, p]) => p).concat(((marks.area && marks.area.trails) || []).flat(), (marks.trail || []).flat())), 12);
+  };
+
+  /* Пределы масштаба от начального вида (стоянки без манёвра):
+     отдалить - в 1,2 раза дальше, приблизить - не больше чем вдвое. */
+  const ZOOM_OUT = 1.2, ZOOM_IN = 2;
+  const home = () => fit(pad(bounds(parked()), 12)).w;
+  const widest = () => home() * ZOOM_OUT, narrowest = () => home() / ZOOM_IN;
+
+  /* Рамка не уходит за рабочую зону; если шире неё - зона по центру. */
+  function clamp(b) {
+    const a = fit(AREA()), out = {...b};
+    if (out.w >= a.w) {
+      out.x = a.x + (a.w - out.w) / 2; out.y = a.y + (a.h - out.h) / 2;
+      return out;
+    }
+    out.x = Math.min(Math.max(out.x, a.x), a.x + a.w - out.w);
+    out.y = Math.min(Math.max(out.y, a.y), a.y + a.h - out.h);
+    return out;
+  }
 
   /* Растягиваем рамку под пропорции окна, чтобы карта заполняла его без полей. */
   function fit(b) {
@@ -137,9 +166,9 @@ window.DepotMap = function (svg, geo, handlers) {
   }
 
   function zoom(factor, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
-    const w = Math.max(70, Math.min(box.w * factor, fit(geo.bounds).w));
+    const w = Math.max(narrowest(), Math.min(box.w * factor, widest()));
     const k = w / box.w;
-    box = {x: cx - (cx - box.x) * k, y: cy - (cy - box.y) * k, w, h: box.h * k};
+    box = clamp({x: cx - (cx - box.x) * k, y: cy - (cy - box.y) * k, w, h: box.h * k});
     preset = null;
     draw();
   }
@@ -156,7 +185,7 @@ window.DepotMap = function (svg, geo, handlers) {
     if (!dragged && Math.hypot(dx, dy) < 5) return;
     dragged = true; preset = null;
     const unit = drag.box.w / svg.clientWidth;
-    box = {...drag.box, x: drag.box.x - dx * unit, y: drag.box.y - dy * unit};
+    box = clamp({...drag.box, x: drag.box.x - dx * unit, y: drag.box.y - dy * unit});
     draw();
   });
   window.addEventListener("pointerup", () => { drag = null; });
@@ -175,18 +204,19 @@ window.DepotMap = function (svg, geo, handlers) {
     if (car) handlers.wagon(car.dataset.wagon);
     else if (track) handlers.track(track.dataset.track);
   });
-  new ResizeObserver(() => { if (box) { box = fit(preset ? PRESETS[preset]() : box); draw(); } }).observe(svg);
+  new ResizeObserver(() => { if (box) { box = clamp(fit(preset ? PRESETS[preset]() : box)); draw(); } }).observe(svg);
 
   return {
     update(nextState, nextMarks) {
       state = nextState; marks = nextMarks || {};
       // Пока пользователь сам не двигал карту, вид следует за шагами плана.
-      if (!box || preset) box = fit(PRESETS[preset || "tracks"]());
+      box = !box || preset ? fit(PRESETS[preset || "tracks"]()) : box;
+      box = clamp(box);
       draw();
     },
     show(name) { preset = name; box = fit(PRESETS[name]()); draw(); },
-    zoomIn() { zoom(0.7); },
-    zoomOut() { zoom(1 / 0.7); },
+    zoomIn() { zoom(0.8); },
+    zoomOut() { zoom(1 / 0.8); },
     get preset() { return preset; },
   };
 };

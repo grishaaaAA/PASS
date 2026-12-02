@@ -133,6 +133,13 @@
   .add:hover { border-color: var(--accent-deep); color: var(--accent-text); }
   .arrow { color: var(--ink-muted); font-size: 12px; margin-right: 2px; }
   #arrError { min-height: 20px; margin: var(--space-2) 0 0; }
+  .fold summary { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; list-style: none;
+    font: var(--text-label); color: var(--ink); padding: 4px 0; user-select: none; }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary::before { content: "▸"; color: var(--ink-muted); transition: transform .15s; }
+  .fold[open] summary::before { transform: rotate(90deg); }
+  .fold summary:hover { color: var(--accent-text); }
+  .fold .grid-wrap { margin-top: var(--space-2); }
 
   @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-3); } }
   @media (max-width: 900px) {
@@ -198,11 +205,13 @@
     <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="bArrange">Рассчитать</button>
     <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bFile">Загрузить файл</button>
     <input type="file" id="file" accept=".csv,.xlsx,.json,.txt" hidden>
-    <a class="ad-btn ad-btn--sm btn-plain" href="/api/template" download="rasstanovka.csv">Скачать шаблон</a>
     <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bClear">Очистить</button>
   </div>
   <p id="arrError" class="caption error" role="alert"></p>
-  <div class="grid-wrap"><table class="grid" id="grid"></table></div>
+  <details class="fold" id="fold">
+    <summary>Таблица по путям</summary>
+    <div class="grid-wrap"><table class="grid" id="grid"></table></div>
+  </details>
   <datalist id="wagonList"></datalist>
 </section>
 
@@ -211,7 +220,7 @@
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-let plan, map, step = 0, busy = false;
+let plan, map, area, step = 0, busy = false;
 let selected = null;        // {type: "wagon"|"track", id}
 
 // «З6» на экране читается как «36», поэтому пути через здание показываем как «Зд6».
@@ -273,6 +282,10 @@ function tracksNow(){
 
 function load(next){
   plan = next; step = 0;
+  // Рабочая зона схемы: все пути, где стоят вагоны в любой момент ночи, и все манёвры.
+  const used = new Set();
+  [plan.start].concat(plan.steps).forEach(v => Object.entries(v.rows).forEach(([t, r]) => { if (r.length) used.add(t); }));
+  area = {tracks: [...used], trails: plan.steps.flatMap(s => s.trail)};
   if (selected && selected.type === "wagon" && !plan.wagons[selected.id]) selected = null;
   $("arrError").textContent = "";
   drawSummary(); drawSteps(); drawGrid(plan.start.rows); refresh();
@@ -285,7 +298,7 @@ function refresh(){
   map.update({tracks, gap_m: plan.gap_m}, {
     picked: selected && selected.type === "wagon" ? selected.id : null,
     track: selected && selected.type === "track" ? selected.id : null,
-    moving: now ? now.wagon : null, trail: now ? now.trail : null});
+    moving: now ? now.wagon : null, trail: now ? now.trail : null, area});
 }
 
 function go(n){ step = Math.max(0, Math.min(plan.steps.length, n)); refresh(); }
@@ -473,7 +486,7 @@ $("bArrange").addEventListener("click", () => {
   const text = gridText();
   work("Считаю…", async () => {
     try { load(await call("/api/arrange", {text})); $("mapPanel").scrollIntoView({behavior: "smooth"}); }
-    catch (error) { $("arrError").textContent = pretty(error.message); }
+    catch (error) { $("arrError").textContent = pretty(error.message); $("fold").open = true; }
   });
 });
 $("bFile").addEventListener("click", () => $("file").click());
@@ -487,13 +500,13 @@ $("file").addEventListener("change", () => {
     let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
     work("Читаю файл…", async () => {
       try { load(await call("/api/upload", {name: file.name, data: btoa(bin)})); }
-      catch (error) { $("arrError").textContent = pretty(error.message); }
+      catch (error) { $("arrError").textContent = pretty(error.message); $("fold").open = true; }
     });
     $("file").value = "";
   };
   reader.readAsArrayBuffer(file);
 });
-$("bClear").addEventListener("click", () => { drawGrid({}); $("arrError").textContent = ""; });
+$("bClear").addEventListener("click", () => { drawGrid({}); $("arrError").textContent = ""; $("fold").open = true; });
 $("zoomIn").addEventListener("click", () => map.zoomIn());
 $("zoomOut").addEventListener("click", () => map.zoomOut());
 document.addEventListener("keydown", e => {
