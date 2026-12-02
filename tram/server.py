@@ -1,8 +1,9 @@
 """
-Страница трамвайного депо: ночной заезд с подсказкой пути.
+Страница перестановки трамваев в депо: как стоят вагоны, какие перестановки
+сделать ночью и как они выедут утром.
 
-Учебный локальный сервер, только стандартная библиотека. Состояние ночи
-держится в памяти: перезапуск начинает ночь заново.
+Учебный локальный сервер, только стандартная библиотека. Состояние держится
+в памяти: перезапуск начинает заново.
 
 Запуск:  python3 server.py            # http://127.0.0.1:8102
 """
@@ -10,7 +11,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import sys
 import threading
@@ -18,150 +18,115 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from depot import check, if_failed
-from place import LIVE_WIDTH, arrival_order, plan, suggest
+import shunt
 
 HERE = Path(__file__).resolve().parent
-
-
-def load(name: str):
-    return json.loads((HERE / name).read_text(encoding="utf-8"))
 
 
 class Refused(ValueError):
     """Действие, которое сейчас выполнить нельзя. Текст показывается на странице."""
 
 
-class Night:
-    """Одна ночь: кто уже заехал и куда встал."""
+def clock(text: str) -> str:
+    """'05:03' -> '5:03'."""
+    return text[1:] if text.startswith("0") else text
 
-    def __init__(self, depot: dict, night: dict):
-        self.depot = depot
-        self.start = night
-        self.reset()
+
+class Session:
+    """Одна учебная ночь: порядок заезда, неисправные вагоны и найденный план."""
+
+    def __init__(self):
+        self.seed, self.broken = 0, set()
+        self.data = json.loads((HERE / "учебная_ночь.json").read_text(encoding="utf-8"))
+        self.original = {w["id"] for w in self.data["wagons"] if w["condition"] != "ok"}
+        self.solve()
+
+    def solve(self):
+        self.depot, self.night, self.rows = shunt.load(seed=self.seed, broken=self.broken)
+        self.result = self.night.solve(self.rows)
 
     def reset(self):
-        self.night = copy.deepcopy(self.start)
-        self.history = []
-        self._result = None
+        self.seed, self.broken = 0, set()
+        self.solve()
 
-    def result(self) -> dict:
-        """План на остаток ночи с учётом уже стоящих. Считается один раз на состояние."""
-        if self._result is None:
-            self._result = plan(self.depot, self.night, width=LIVE_WIDTH)
-        return self._result
+    def shuffle(self):
+        self.seed += 1
+        self.solve()
 
-    def waiting(self) -> list:
-        return arrival_order(self.night)
+    def toggle(self, wagon: str):
+        if wagon not in self.night.wagons:
+            raise Refused(f"Нет вагона {wagon}")
+        if wagon in self.original:
+            raise Refused(f"{wagon} неисправен по исходным данным")
+        self.broken ^= {wagon}
+        self.solve()
 
-    def _fits(self, track: dict, wagon: str) -> bool:
-        size = {w["id"]: w["length_m"] for w in self.night["wagons"]}
-        row = self.night["parked"].get(track["id"], []) + [wagon]
-        return sum(size[w] for w in row) + self.depot["gap_m"] * (len(row) - 1) <= track["length_m"]
+    # ---------- ответ странице
 
-    def _put(self, wagon: str, track_id: str):
-        if wagon not in self.waiting():
-            raise Refused(f"Вагон {wagon} уже стоит или его нет в заезде")
-        track = next((t for t in self.depot["tracks"] if t["id"] == track_id), None)
-        if track is None:
-            raise Refused(f"Нет пути {track_id}")
-        if not self._fits(track, wagon):
-            raise Refused(f"На пути {track_id} нет места для вагона {wagon}")
-        row = self.night["parked"].setdefault(track_id, [])
-        # На сквозном пути новый вагон встаёт в хвост, в тупике - перед всеми.
-        row.insert(len(row) if track["kind"] == "through" else 0, wagon)
+    def _rows(self, rows: dict) -> dict:
+        return {self.depot.name(c): list(r) for c, r in rows.items() if r}
 
-    def _change(self, action):
-        """Выполняет действие целиком или не меняет ничего."""
-        before = copy.deepcopy(self.night["parked"])
-        try:
-            action()
-        except Refused:
-            self.night["parked"] = before
-            raise
-        self.history.append(before)
-        self._result = None
+    def _blocked(self, rows: dict) -> list:
+        return [d["wagon"] for d in self.night.morning(rows)["departures"] if d["wagon"] and not d["clean"]]
 
-    def park(self, wagon: str, track_id: str):
-        self._change(lambda: self._put(wagon, track_id))
-
-    def park_by_plan(self, count: int):
-        """Следующие count вагонов приезжают по расписанию и встают по текущему плану."""
-        places = self.result()["day"]["places"]
-        slot = {w: t for t, row in places.items() for w in row}
-        kinds = {t["id"]: t["kind"] for t in self.depot["tracks"]}
-        batch = [w for w in self.waiting() if w in slot][:max(count, 0)]
-        if not batch:
-            raise Refused("Некого ставить: все вагоны уже на местах")
-        if any(kinds[slot[w]] != "through" for w in batch):
-            raise Refused("Расстановка пачкой пока работает только со сквозными путями")
-
-        def action():
-            for wagon in batch:
-                self._put(wagon, slot[wagon])
-        self._change(action)
-
-    def undo(self):
-        if not self.history:
-            raise Refused("Отменять нечего")
-        self.night["parked"] = self.history.pop()
-        self._result = None
-
-    def hint(self, wagon: str) -> list:
-        if wagon not in self.waiting():
-            raise Refused(f"Вагон {wagon} уже стоит или его нет в заезде")
-        result = suggest(self.depot, self.night, wagon)
-        runs = {r["id"]: r for r in self.night["runs"]}
-        for option in result:
-            option["departure"] = runs[option["run"]]["departure"] if option["run"] else None
-        return result
-
-    def failed(self, wagon: str) -> list:
-        day = self.result()["day"]
-        if not any(wagon in row for row in day["places"].values()):
-            raise Refused(f"Вагону {wagon} в плане не нашлось места")
-        return [{"wagon": p.get("wagon"), "run": p.get("run"), "text": p["text"]}
-                for p in if_failed(self.depot, day, wagon)]
+    def _step_text(self, s: dict) -> dict:
+        name = self.depot.name
+        source = ("от выезда" if s["from_side"] == "head" else "с конца") + " пути " + name(s["from"])
+        target = ("к выезду" if s["to_side"] == "head" else "в конец") + " пути " + name(s["to"])
+        how = []
+        if s["start"] == -1:
+            how.append("трогается задним ходом")
+        if s["reversals"]:
+            how.append("по дороге меняет направление " + ("1 раз" if s["reversals"] == 1 else f"{s['reversals']} раза"))
+        return {"title": f"{s['wagon']}: {source} → {target}", "how": ", ".join(how) or "едет вперёд"}
 
     def view(self) -> dict:
-        result = self.result()
-        day = result["day"]
-        wagons = {w["id"]: w for w in self.night["wagons"]}
-        runs = {r["id"]: r for r in self.night["runs"]}
-        run_of = {w: r for r, w in day["assign"].items()}
-        parked = {w for row in self.night["parked"].values() for w in row}
-        problems = check(self.depot, day)
-        blocked = {p["wagon"] for p in problems if p["code"] == "blocked"}
-        pinned = set(self.night.get("pinned", {}).values())
-
-        def cell(w):
-            run = runs.get(run_of.get(w))
-            return {"id": w, "model": wagons[w]["model"], "length_m": wagons[w]["length_m"],
-                    "ok": wagons[w]["condition"] == "ok", "parked": w in parked, "pinned": w in pinned,
-                    "blocked": w in blocked, "run": run["id"] if run else None,
-                    "route": run["route"] if run else None, "departure": run["departure"] if run else None}
-
+        d, night, result = self.depot, self.night, self.result
+        runs = {r["id"]: r for r in night.runs}
+        order = sorted(d.parking, key=lambda c: (d.name(c)[0] != "Ю", d.name(c)[0] != "З", len(d.name(c)), d.name(c)))
+        morning = []
+        for dep in result["after"]["departures"]:
+            run = runs[dep["run"]]
+            morning.append({"time": clock(run["departure"]), "route": run["route"], "run": run["id"],
+                            "wagon": dep["wagon"], "track": d.name(dep["track"]) if dep["track"] is not None else None,
+                            "clean": dep["clean"], "trapped": bool(dep.get("trapped"))})
+        steps, rows = [], self.rows
+        for n, s in enumerate(result["steps"], 1):
+            rows = night.apply(rows, s)
+            steps.append({"n": n, "wagon": s["wagon"], **self._step_text(s), "trail": s["trail"],
+                          "rows": self._rows(rows), "blocked": self._blocked(rows)})
+        after = result["after"]
         return {
-            "depot": self.depot["meta"]["name"],
-            "night": self.night["meta"]["name"],
-            "tracks": [{"id": t["id"], "length_m": t["length_m"], "indoor": t.get("indoor", False),
-                        "wagons": [cell(w) for w in day["places"].get(t["id"], [])]}
-                       for t in self.depot["tracks"]],
-            "gap_m": self.depot["gap_m"],
-            "waiting": [{**cell(w), "eta": self.night["arrivals"][w]} for w in self.waiting()],
-            "total": len(parked) + len(self.waiting()),
-            "parked": len(parked),
-            "blocked": result["blocked"],
-            "unplaced": result["unplaced"],
-            "no_wagon": result["no_wagon"],
-            "problems": [p["text"] for p in problems],
-            "can_undo": bool(self.history),
+            "depot": "Трамвайный парк № 8",
+            "tracks": [{"id": d.name(c), "length_m": d.chains[c]["length_m"], "covered": d.chains[c]["covered"]}
+                       for c in order],
+            "gap_m": shunt.GAP,
+            "wagons": {w: {"model": "длинный" if v["length_m"] > 25 else "короткий", "length_m": v["length_m"],
+                           "ok": v["condition"] == "ok", "can_toggle": w not in self.original}
+                       for w, v in night.wagons.items()},
+            "runs": len(night.runs),
+            "start": {"rows": self._rows(self.rows), "blocked": self._blocked(self.rows)},
+            "steps": steps,
+            "morning": morning,
+            "summary": {"before": result["before"]["blocked"], "after": after["blocked"],
+                        "trapped": sum(1 for x in after["departures"] if not x["clean"] and x.get("trapped")),
+                        "missing": after["missing"], "moves": len(steps)},
+            "shuffled": self.seed > 0,
         }
 
 
+def geometry() -> dict:
+    """Улицы и здания из геометрия.json, пути и стрелки - из граф.json."""
+    geo = json.loads((HERE / "геометрия.json").read_text(encoding="utf-8"))
+    depot = shunt.Depot(json.loads((HERE / "граф.json").read_text(encoding="utf-8")))
+    geo["tracks"] = {depot.name(c): depot.chains[c]["points"] for c in depot.parking}
+    geo["exit_end"] = {depot.name(c): "start" if depot.exit[c] == "a" else "end" for c in depot.parking}
+    geo["background"] = [c["points"] for c in depot.chains if not c["parking"]]
+    return geo
+
+
 PAGES = {"/": ("index.html", "text/html; charset=utf-8"),
-         "/map.js": ("map.js", "text/javascript; charset=utf-8"),
-         "/geometry": ("геометрия.json", "application/json; charset=utf-8")}
+         "/map.js": ("map.js", "text/javascript; charset=utf-8")}
 # Файлы дизайн-системы отдаются только по этому списку.
 PAGES.update({f"/ds/{name}": (f"ds/{name}", ctype) for name, ctype in (
     ("tokens.css", "text/css; charset=utf-8"), ("bundle.css", "text/css; charset=utf-8"),
@@ -171,7 +136,8 @@ PAGES.update({f"/ds/{name}": (f"ds/{name}", ctype) for name, ctype in (
 
 
 class Handler(BaseHTTPRequestHandler):
-    night: Night = None
+    session: Session = None
+    geo: bytes = b""
     lock = threading.Lock()     # одна ночь на всех: действия идут по очереди
 
     def log_message(self, fmt, *args):
@@ -196,9 +162,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self._json(HTTPStatus.FORBIDDEN, {"error": "только с этого компьютера"})
-        if self.path == "/api/state":
+        if self.path == "/api/plan":
             with self.lock:
-                return self._json(HTTPStatus.OK, self.night.view())
+                return self._json(HTTPStatus.OK, self.session.view())
+        if self.path == "/geometry":
+            return self._send(HTTPStatus.OK, self.geo, "application/json; charset=utf-8")
         page = PAGES.get(self.path)
         if not page:
             return self._json(HTTPStatus.NOT_FOUND, {"error": "нет такого адреса"})
@@ -214,33 +182,32 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             body = json.loads(self.rfile.read(length) or b"{}")
             with self.lock:
-                night = self.night
-                if self.path == "/api/hint":
-                    return self._json(HTTPStatus.OK, {"options": night.hint(str(body["wagon"]))})
-                if self.path == "/api/failed":
-                    return self._json(HTTPStatus.OK, {"problems": night.failed(str(body["wagon"]))})
-                if self.path == "/api/park":
-                    night.park(str(body["wagon"]), str(body["track"]))
-                elif self.path == "/api/batch":
-                    night.park_by_plan(int(body["count"]))
-                elif self.path == "/api/undo":
-                    night.undo()
+                session = self.session
+                if self.path == "/api/broken":
+                    session.toggle(str(body["wagon"]))
+                elif self.path == "/api/shuffle":
+                    session.shuffle()
                 elif self.path == "/api/reset":
-                    night.reset()
+                    session.reset()
                 else:
                     return self._json(HTTPStatus.NOT_FOUND, {"error": "нет такого адреса"})
-                return self._json(HTTPStatus.OK, night.view())
+                return self._json(HTTPStatus.OK, session.view())
         except Refused as error:
             return self._json(HTTPStatus.CONFLICT, {"error": str(error)})
         except (ValueError, KeyError, TypeError):
             return self._json(HTTPStatus.BAD_REQUEST, {"error": "неверный запрос"})
 
 
+def setup():
+    Handler.session = Session()
+    Handler.geo = json.dumps(geometry(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Трамвайное депо: учебная страница")
     parser.add_argument("--port", type=int, default=8102)
     args = parser.parse_args(argv)
-    Handler.night = Night(load("парк8.json"), load("учебная_ночь.json"))
+    setup()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"Трамвайное депо: http://127.0.0.1:{args.port}/", flush=True)
     try:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AUTODISP · Трамвайное депо</title>
+<title>AUTODISP · Перестановка трамваев</title>
 <link rel="icon" href="ds/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="ds/tokens.css">
 <link rel="stylesheet" href="ds/bundle.css">
@@ -85,6 +85,10 @@
   .map-tools [aria-pressed="true"] { background: var(--accent-deep) !important; border-color: var(--accent-deep); color: var(--on-accent-deep); }
   .map-tools .zoom { min-width: 40px; font-size: 20px; }
   .map-tools .push { margin-left: auto; }
+  .map-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2);
+    margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
+    background: var(--warning-fill); color: var(--on-fill); font: var(--text-label); }
+  .map-note .ad-btn { min-height: 32px; }
 
   #map .m-house { fill: var(--surface-sunken); stroke: var(--border-strong); stroke-width: 0.4; }
   #map .m-road-edge, #map .m-road { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -96,7 +100,7 @@
   #map .m-line { fill: none; stroke: var(--ink); stroke-width: 1.3; }
   #map .m-bg { fill: none; stroke: var(--border-strong); stroke-width: 0.8; }
   #map .m-track { fill: none; stroke: var(--accent-deep); stroke-width: 1.4; }
-  #map .m-track.hot { stroke: var(--warning-fill); stroke-width: 3.2; }
+  #map .m-track.hot { stroke: var(--success-fill); stroke-width: 3.2; }
   #map .m-track.chosen { stroke: var(--ink); stroke-width: 3.2; }
   #map .m-hit { fill: none; stroke: transparent; stroke-width: 7; pointer-events: stroke; cursor: pointer; }
   #map .m-arrow { fill: var(--accent-deep); pointer-events: none; }
@@ -128,7 +132,7 @@
   #map .m-tag { cursor: pointer; }
   #map .m-tag rect { fill: var(--surface); stroke: var(--accent-deep); stroke-width: 0.7; }
   #map .m-tag text { fill: var(--ink); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
-  #map .m-tag.hot rect { fill: var(--warning-fill); stroke: var(--warning-fill); }
+  #map .m-tag.hot rect { fill: var(--success-fill); stroke: var(--success-fill); }
   #map .m-tag.chosen rect { fill: var(--pass-shadow_grey); stroke: var(--pass-shadow_grey); }
   #map .m-tag.hot text, #map .m-tag.chosen text { fill: var(--on-fill); }
   #map .m-street, #map .m-gate-text { fill: var(--ink-muted); stroke: var(--surface); paint-order: stroke; font-family: var(--font-sans); font-weight: 500; pointer-events: none; }
@@ -159,26 +163,51 @@
   .steps { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); font: var(--text-caption); }
   .tname { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font-family: var(--font-sans); }
   .tname:hover { color: var(--accent-text); }
+
+  /* Перестановки */
+  #map .m-trail { fill: none; stroke: var(--warning-fill); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 3; }
+  #map .m-car.moving .m-car-body { stroke: var(--warning-fill); stroke-width: 5; }
+  #map .m-car.moving .m-car-text { fill: var(--on-fill); }
+  .wagon.moving { background: var(--warning-fill); color: var(--on-fill); border: 2px solid var(--warning-fill); }
+  .summary { display: grid; gap: var(--space-2); font: var(--text-caption); }
+  .summary p { margin: 0; }
+  .summary b { font-weight: 700; }
+  .stepper { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+  .stepper .count { flex: 1; text-align: center; font: var(--text-label); }
+  .stepper .ad-btn { min-height: 40px; }
+  .now { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg); font: var(--text-caption); }
+  .now b { display: block; font: var(--text-label); margin-bottom: 2px; }
+  .plan-list { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 300px; overflow-y: auto; }
+  .plan-list button { width: 100%; display: grid; grid-template-columns: 28px 1fr; gap: var(--space-2); padding: 6px 8px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
+  .plan-list button:hover { border-color: var(--accent-deep); }
+  .plan-list button[aria-current="step"] { border: 2px solid var(--warning-fill); }
+  .plan-list .n { font-weight: 700; color: var(--ink-muted); }
+  .out-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 2px; max-height: 320px; overflow-y: auto; font: var(--text-caption); }
+  .out-list li { display: grid; grid-template-columns: 42px 1fr auto; gap: var(--space-2); align-items: center; padding: 4px 6px; border-radius: 8px; }
+  .out-list li:nth-child(odd) { background: var(--bg); }
+  .out-list .t { font-weight: 700; }
+  .out-list .ad-badge { height: 22px; font-size: 11px; }
+  .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 </style>
 </head>
 <body>
 <header class="bar">
   <img class="bar__logo" src="ds/logo.svg" alt="AUTODISP">
-  <h1>Трамвайное депо · парк № 8</h1>
+  <h1>Перестановка трамваев · парк № 8</h1>
   <div class="bar__stats">
-    <span class="ad-badge ad-badge--info" id="sParked">Заехало –</span>
-    <span class="ad-badge ad-badge--neutral" id="sBlocked">Запертых нарядов –</span>
-    <span class="ad-badge ad-badge--neutral" id="sNo">Без вагона –</span>
+    <span class="ad-badge ad-badge--info" id="sCount">–</span>
+    <span class="ad-badge ad-badge--neutral" id="sState">–</span>
   </div>
 </header>
 <div class="notice">
   <span class="ad-badge ad-badge--warning">Учебный режим</span>
-  <span>Вагоны и времена вымышлены. Схема построена по OpenStreetMap и с депо не сверялась.</span>
+  <span>Вагоны и выходы вымышлены, время манёвров не считается. Схема путей - по OpenStreetMap, депо её не проверяло.</span>
 </div>
 <main>
   <div>
     <section class="panel" id="mapPanel">
-      <h2>Карта депо <small>нажмите на путь или вагон</small></h2>
+      <h2>Депо <small>нажмите на вагон или путь</small></h2>
       <div class="map-tools" role="group" aria-label="Вид карты">
         <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="tracks" aria-pressed="true">Пути крупно</button>
         <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="depot" aria-pressed="false">Всё депо</button>
@@ -190,44 +219,41 @@
       <div class="legend">
         <span><i style="background:var(--accent)"></i>короткий вагон</span>
         <span><i style="background:var(--accent-deep)"></i>длинный</span>
-        <span><i style="background:var(--neutral-fill)"></i>без наряда</span>
-        <span><i style="border:2px dashed var(--accent-deep)"></i>ещё не приехал, место по плану</span>
-        <span><i style="background:var(--danger-fill)"></i>заперт</span>
-        <span><i style="background:var(--pass-shadow_grey)"></i>выбранный</span>
-        <span><i style="background:var(--warning-fill)"></i>совет программы или кто пострадает</span>
-        <span>▶ в какую сторону выезжают с пути</span>
+        <span><i style="background:var(--neutral-fill)"></i>в резерве</span>
+        <span><i style="border:2px solid var(--danger-text);background:var(--surface-sunken)"></i>неисправный</span>
+        <span><i style="background:var(--danger-fill)"></i>утром не выедет, как стоит</span>
+        <span><i style="background:var(--warning-fill)"></i>едет на этом шаге, пунктир - его путь</span>
+        <span>▶ сторона выезда с пути</span>
       </div>
       <div class="caption muted" id="credit" style="margin-top:var(--space-2)"></div>
     </section>
     <section class="panel" id="listPanel">
-      <h2>Пути списком <small>выезд слева: левый вагон выходит первым</small></h2>
+      <h2>Пути списком <small>слева край у выезда: левый вагон выезжает первым</small></h2>
       <div id="tracks"></div>
     </section>
   </div>
   <aside>
-    <section class="panel" id="inspect" aria-live="polite"></section>
+    <section class="panel" id="inspect" hidden></section>
     <section class="panel">
-      <h2>У ворот</h2>
-      <div class="row">
-        <select class="ad-input" id="wagon" aria-label="Подъехавший вагон"></select>
-        <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="bHint">Куда ставить?</button>
+      <h2>План на ночь</h2>
+      <div class="summary" id="summary"></div>
+      <div class="stepper">
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bPrev">◀ Назад</button>
+        <span class="count" id="stepCount" aria-live="polite"></span>
+        <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="bNext">Дальше ▶</button>
       </div>
-      <p class="caption muted" style="margin:var(--space-2) 0 0">Первым в списке идёт вагон, ожидаемый по расписанию. Выберите другой, чтобы проверить приезд не по порядку.</p>
-      <div id="options"></div>
-    </section>
-    <section class="panel">
-      <h2>Ход ночи</h2>
-      <div class="row">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="b10">+10 по плану</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bAll">Все по плану</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bUndo">Отменить</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bReset">Заново</button>
+      <div class="now" id="stepNow"></div>
+      <ol class="plan-list" id="stepList"></ol>
+      <div class="tools">
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bShuffle">Другая ночь</button>
+        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bReset">Сбросить</button>
       </div>
       <p id="msg" role="status"></p>
     </section>
-    <section class="panel" id="problemsBox" hidden>
-      <h2>Замечания к плану</h2>
-      <div id="problems"></div>
+    <section class="panel">
+      <h2>Утром <small>после перестановок</small></h2>
+      <div class="caption muted" id="outNote"></div>
+      <ol class="out-list" id="outList"></ol>
     </section>
   </aside>
 </main>
@@ -236,13 +262,15 @@
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-let state, map, busy = false;
-let selected = null;        // что открыто в карточке: {type: "track"|"wagon", id}
-let risk = null;            // последствия неисправности выбранного вагона
-let hinted = null;          // путь, который сейчас советует программа
+let plan, map, step = 0, busy = false;
+let selected = null;        // {type: "wagon"|"track", id}
 
 // «З6» на экране читается как «36», поэтому пути через здание показываем как «Зд6».
 const pretty = text => String(text).replace(/З(?=\d)/g, "Зд");
+const plural = (n, one, few, many) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many;
+};
 
 function el(tag, cls, text){
   const node = document.createElement(tag);
@@ -250,21 +278,10 @@ function el(tag, cls, text){
   if (text !== undefined) node.textContent = pretty(text);
   return node;
 }
-
 function button(cls, text, action){
   const node = el("button", "ad-btn ad-btn--sm " + cls, text);
   node.type = "button"; node.addEventListener("click", action);
   return node;
-}
-
-// Главная кнопка на экране одна: пока показаны советы, это «Поставить» у лучшего.
-function mainIsHint(yes){
-  $("bHint").classList.toggle("ad-btn--primary", yes);
-  $("bHint").classList.toggle("btn-plain", !yes);
-}
-
-function badge(node, kind, text){
-  node.className = "ad-badge ad-badge--" + kind; node.textContent = text;
 }
 
 async function call(path, body){
@@ -275,8 +292,6 @@ async function call(path, body){
   if (!response.ok) throw new Error(data.error || "ошибка сервера");
   return data;
 }
-
-// Пока идёт расчёт, кнопки выключены: иначе второе нажатие встанет в очередь.
 async function work(text, job){
   if (busy) return;
   busy = true; $("msg").textContent = text; lock();
@@ -285,227 +300,211 @@ async function work(text, job){
   finally { busy = false; lock(); }
 }
 function lock(){
-  const left = state ? state.waiting.length : 0;
-  $("bHint").disabled = $("b10").disabled = $("bAll").disabled = busy || !left;
-  $("bUndo").disabled = busy || !(state && state.can_undo);
-  $("bReset").disabled = busy;
-  document.querySelectorAll("#options button").forEach(b => b.disabled = busy);
+  const last = plan ? plan.steps.length : 0;
+  $("bPrev").disabled = busy || step === 0;
+  $("bNext").disabled = busy || step >= last;
+  $("bShuffle").disabled = $("bReset").disabled = busy;
 }
 
-const park = (wagon, track) => work("Пересчитываю план…",
-  async () => render(await call("/api/park", {wagon, track})));
+/* ---------- что показывать на текущем шаге */
 
-function render(next){
-  state = next; risk = null; hinted = null;
-  badge($("sParked"), "info", "Заехало " + state.parked + " из " + state.total);
-  badge($("sBlocked"), state.blocked ? "danger" : "success", "Запертых нарядов: " + state.blocked);
-  badge($("sNo"), state.no_wagon.length ? "danger" : "success", "Без вагона: " + state.no_wagon.length);
+const view = () => step === 0 ? plan.start : plan.steps[step - 1];
+const outOf = () => Object.fromEntries(plan.morning.filter(m => m.wagon).map(m => [m.wagon, m]));
 
-  const box = $("tracks"); box.textContent = "";
-  const longest = Math.max(...state.tracks.map(t => t.length_m));
-  let group = null;
-  for (const track of state.tracks){
-    if (track.indoor !== group){
-      group = track.indoor;
-      box.append(el("div","group", group ? "Через здание" : "Открытые"));
-    }
-    const line = el("div","track"); line.dataset.track = track.id;
-    const name = el("button","tname", track.id); name.type = "button"; name.append(el("small","", track.length_m + " м"));
-    name.addEventListener("click", () => select("track", track.id));
-    const rail = el("div","rail"); rail.style.width = (100 * track.length_m / longest) + "%";
-    for (const w of track.wagons){
-      const car = el("button","wagon"); car.type = "button"; car.dataset.wagon = w.id;
-      if (w.length_m > 25) car.classList.add("long");
-      if (!w.parked) car.classList.add("plan");
-      if (!w.run) car.classList.add("none");
-      if (w.blocked) car.classList.add("blocked");
-      if (!w.ok) car.classList.add("broken");
-      car.style.width = (100 * w.length_m / track.length_m) + "%";
-      car.append(el("b","", (w.pinned ? "📌" : "") + w.id.replace("Т-","")),
-                 el("span","", w.departure || (w.ok ? "рез." : "неиспр.")));
-      car.title = w.id + " · " + w.model + (w.run ? " · наряд " + w.run + ", выход " + w.departure : " · без наряда")
-                  + (w.parked ? "" : " · ещё не приехал");
-      car.setAttribute("aria-label", car.title);
-      car.addEventListener("click", () => select("wagon", w.id));
-      rail.append(car);
-    }
-    line.append(name, rail); box.append(line);
-  }
-
-  const gate = $("wagon"); gate.textContent = "";
-  for (const w of state.waiting){
-    const option = el("option","", w.id + " · ждём в " + w.eta); option.value = w.id; gate.append(option);
-  }
-  if (!state.waiting.length) gate.append(el("option","","все на местах"));
-  $("options").textContent = ""; mainIsHint(true);
-  $("problemsBox").hidden = !state.problems.length;
-  const list = el("ul","list"); state.problems.forEach(t => list.append(el("li","error",t)));
-  $("problems").textContent = ""; $("problems").append(list);
-  lock(); refresh();
-  // после изменения расстановки последствия считаются заново
-  if (selected && selected.type === "wagon") setTimeout(() => select("wagon", selected.id), 0);
+function tracksNow(){
+  const rows = view().rows, blocked = new Set(view().blocked), out = outOf();
+  return plan.tracks.map(t => ({id: t.id, length_m: t.length_m, covered: t.covered,
+    wagons: (rows[t.id] || []).map(id => {
+      const w = plan.wagons[id], m = out[id];
+      return {id, length_m: w.length_m, ok: w.ok, parked: true, run: m ? m.run : null,
+              departure: m ? m.time : null, route: m ? m.route : null, blocked: blocked.has(id)};
+    })}));
 }
 
-function showHint(wagon, options){
-  const box = $("options"); box.textContent = "";
-  if (!options.length){ box.append(el("p","caption error","Нет пути, где хватает места и есть нужный выезд.")); return; }
-  mainIsHint(false);
-  options.slice(0,3).forEach((o, i) => {
-    const card = el("div","option" + (i ? "" : " best"));
-    const info = el("div"); info.append(el("b","", "Путь " + o.track + (i ? "" : " · советуем")));
-    info.append(el("small","", o.run ? "наряд " + o.run + ", выход " + o.departure : "без наряда"));
-    const bad = o.blocked || o.unplaced;
-    info.append(el("span","ad-badge ad-badge--" + (bad ? "danger" : "success"),
-      bad ? "Заперто в плане: " + o.blocked + (o.unplaced ? ", без места: " + o.unplaced : "") : "Без блокировок"));
-    card.append(info, button(i ? "btn-plain" : "ad-btn--primary", "Поставить", () => park(wagon, o.track)));
-    card.addEventListener("mouseenter", () => highlight(o.track));
-    card.addEventListener("mouseleave", () => highlight(options[0].track));   // совет остаётся на карте
-    box.append(card);
+function load(next, keepStep){
+  plan = next;
+  if (!keepStep) step = 0;
+  if (selected && selected.type === "wagon" && !plan.wagons[selected.id]) selected = null;
+  drawSummary(); drawSteps(); drawMorning(); refresh();
+}
+
+function refresh(){
+  const tracks = tracksNow();
+  drawList(tracks); drawCard(tracks); drawStep(); lock();
+  const now = step ? plan.steps[step - 1] : null;
+  map.update({tracks, gap_m: plan.gap_m}, {
+    picked: selected && selected.type === "wagon" ? selected.id : null,
+    track: selected && selected.type === "track" ? selected.id : null,
+    moving: now ? now.wagon : null, trail: now ? now.trail : null});
+}
+
+function go(n){ step = Math.max(0, Math.min(plan.steps.length, n)); refresh(); }
+
+/* ---------- правая колонка */
+
+function drawSummary(){
+  const s = plan.summary, box = $("summary"); box.textContent = "";
+  const p = (html) => { const node = el("p"); node.append(...html); box.append(node); };
+  const b = text => el("b","",text);
+  p([plan.shuffled ? "Вагоны встали в другом порядке заезда: " : "Вагоны встали так, как заезжали: ",
+     "путь за путём, каждый следующий - в конец пути."]);
+  if (s.before) p(["Если ничего не трогать, утром ", b(s.before + " " + plural(s.before, "вагон", "вагона", "вагонов")),
+                   " не смогут выехать сразу: перед ними стоят те, кому выезжать позже."]);
+  else p(["Даже без перестановок утром все выезжают по порядку."]);
+  if (s.moves) p(["Нужно ", b(s.moves + " " + plural(s.moves, "перестановка", "перестановки", "перестановок")),
+                  ". После них каждый выход забирает первый вагон на своём пути и уезжает вперёд."]);
+  if (s.trapped) p([b(s.trapped + " " + plural(s.trapped, "вагон зажат", "вагона зажаты", "вагонов зажаты")),
+                    " между неисправными: без буксировки их не вывести."]);
+  if (s.missing) p([b(s.missing + " " + plural(s.missing, "выходу", "выходам", "выходам")),
+                    " не хватает исправных вагонов нужной модели - перестановки тут не помогут."]);
+  badge(s);
+}
+
+function badge(s){
+  $("sCount").textContent = Object.keys(plan.wagons).length + " вагонов · " + plan.runs + " выходов утром";
+  const left = s.after + s.missing;
+  $("sState").className = "ad-badge ad-badge--" + (left ? "danger" : "success");
+  $("sState").textContent = left ? "После плана есть проблемы: " + left : "После плана все выезжают";
+}
+
+function drawSteps(){
+  const list = $("stepList"); list.textContent = "";
+  const items = [{n: 0, title: "Как стоят после заезда"}].concat(plan.steps);
+  items.forEach(item => {
+    const li = el("li"), b = el("button"); b.type = "button";
+    b.append(el("span","n", item.n ? item.n + "." : "-"), el("span","", item.title));
+    b.addEventListener("click", () => go(item.n));
+    li.append(b); list.append(li);
   });
-  highlight(options[0].track);
-
-  const other = el("div","row"); other.style.marginTop = "var(--space-3)";
-  const select = el("select","ad-input"); select.setAttribute("aria-label","Другой путь");
-  state.tracks.forEach(t => { const o = el("option","",t.id); o.value = t.id; select.append(o); });
-  other.append(select, button("btn-plain", "Поставить на другой", () => park(wagon, select.value)));
-  box.append(other);
 }
 
-function highlight(track){
-  hinted = track;
-  paint();
-}
-
-const findWagon = id => {
-  for (const track of state.tracks){
-    const index = track.wagons.findIndex(w => w.id === id);
-    if (index >= 0) return {track, index, wagon: track.wagons[index]};
+function drawStep(){
+  $("stepCount").textContent = plan.steps.length ? "Шаг " + step + " из " + plan.steps.length : "Перестановки не нужны";
+  const box = $("stepNow"); box.textContent = "";
+  if (step === 0){
+    const red = plan.start.blocked.length;
+    box.append(el("b","","Как стоят после заезда"),
+      el("span","", red ? "Красным - вагоны, которые утром не выедут, как стоят. Нажимайте «Дальше»."
+                        : "Все вагоны утром выедут сами."));
+  } else {
+    const s = plan.steps[step - 1], red = s.blocked.length;
+    box.append(el("b","", step + ". " + s.title), el("span","", s.how + ". "),
+      el("span","", red ? "Ещё не выедут, как стоят: " + red : "Теперь все утром выезжают сами."));
   }
-  return null;
-};
-
-/* Подсветка выбранного в списке и на карте. */
-function paint(){
-  const pickedId = selected && selected.type === "wagon" ? selected.id : null;
-  const chosen = selected && selected.type === "track" ? selected.id : null;
-  document.querySelectorAll("#tracks .track").forEach(n =>
-    n.classList.toggle("hot", n.dataset.track === hinted || n.dataset.track === chosen));
-  document.querySelectorAll("#tracks .wagon").forEach(n => {
-    n.classList.toggle("picked", n.dataset.wagon === pickedId);
-    n.classList.toggle("risk", Boolean(risk) && risk.hit.has(n.dataset.wagon) && n.dataset.wagon !== pickedId);
+  document.querySelectorAll("#stepList button").forEach((b, i) => {
+    if (i === step){ b.setAttribute("aria-current","step"); b.scrollIntoView({block:"nearest"}); }
+    else b.removeAttribute("aria-current");
   });
-  if (map) map.update(state, {hot: hinted, track: chosen, picked: pickedId, risk: risk && risk.hit});
 }
 
-function refresh(){ drawCard(); paint(); }
-
-function select(type, id){
-  if (type === "wagon" && !findWagon(id)) type = null;
-  selected = type ? {type, id} : null;
-  risk = null;
-  refresh();
-  if (type !== "wagon") return;
-  call("/api/failed", {wagon: id}).then(data => {
-    if (!selected || selected.id !== id) return;       // пока считали, выбрали другое
-    risk = {wagon: id, problems: data.problems, hit: new Set(data.problems.map(p => p.wagon))};
-    refresh();
-  }).catch(error => { $("msg").textContent = pretty(error.message); });
+function drawMorning(){
+  const list = $("outList"); list.textContent = "";
+  const clean = plan.morning.filter(m => m.clean).length;
+  $("outNote").textContent = "Выходы по порядку времени. Сразу и вперёд: " + clean + " из " + plan.morning.length + ".";
+  plan.morning.forEach(m => {
+    const li = el("li");
+    li.append(el("span","t", m.time),
+      el("span","", "маршрут " + m.route + (m.wagon ? " · " + m.wagon + " с пути " + m.track : "")));
+    if (!m.wagon) li.append(el("span","ad-badge ad-badge--danger","нет вагона"));
+    else if (m.trapped) li.append(el("span","ad-badge ad-badge--danger","нужна буксировка"));
+    else if (!m.clean) li.append(el("span","ad-badge ad-badge--warning","с манёвром"));
+    else li.append(el("span",""));
+    if (m.wagon){ li.style.cursor = "pointer"; li.addEventListener("click", () => select("wagon", m.wagon)); }
+    list.append(li);
+  });
 }
 
-function cardHead(title){
+/* ---------- карточка выбранного */
+
+function select(type, id){ selected = type ? {type, id} : null; refresh(); }
+
+function cardHead(card, title){
   const head = el("div","card-head"); head.append(el("h2","", title));
   const close = el("button","btn-close","×"); close.type = "button"; close.setAttribute("aria-label","Закрыть");
   close.addEventListener("click", () => select(null));
-  head.append(close);
-  return head;
+  head.append(close); card.append(head);
 }
 
-const runText = w => !w.ok ? "неисправен, на линию не идёт"
-  : w.run ? "маршрут " + w.route + ", наряд " + w.run + ", выход в " + w.departure : "без наряда (резерв)";
-
-function drawCard(){
+function drawCard(tracks){
   const card = $("inspect"); card.textContent = "";
-  if (selected && selected.type === "wagon" && findWagon(selected.id)) return wagonCard(card, findWagon(selected.id));
-  if (selected && selected.type === "track") return trackCard(card, state.tracks.find(t => t.id === selected.id));
-
-  card.append(el("h2","","Как этим пользоваться"));
-  const steps = el("ol","steps");
-  ["Вечером вагон подъезжает к воротам. Нажмите «Куда ставить?» - советуемый путь загорится на карте оранжевым.",
-   "Нажмите «Поставить»: вагон встанет на путь и станет сплошным. Пунктиром показаны те, кто ещё едет.",
-   "Нажмите на любой путь или вагон на карте, чтобы увидеть, кто за кем стоит и что будет, если вагон утром не выйдет."]
-    .forEach(text => steps.append(el("li","", text)));
-  card.append(steps);
-}
-
-function trackCard(card, track){
-  card.append(cardHead("Путь " + track.id));
-  const parked = track.wagons.filter(w => w.parked);
-  const used = parked.reduce((s, w) => s + w.length_m, 0) + state.gap_m * Math.max(parked.length - 1, 0);
-  const free = Math.max(0, track.length_m - used);
-  const facts = el("div","facts");
-  facts.append(el("div","", (track.indoor ? "Через здание" : "Открытый") + ", " + track.length_m + " м"),
-    el("div","", "Стоит вагонов: " + parked.length + ", свободно около " + Math.floor(free) + " м"),
-    el("div","", "Выезжают с " + (track.indoor ? "западного" : "восточного") + " конца (стрелка на карте)"));
-  card.append(facts);
-
-  const waitingId = $("wagon").value;
-  const next = state.waiting.find(w => w.id === waitingId);
-  if (next){
-    const fits = next.length_m + (parked.length ? state.gap_m : 0) <= free;
-    const put = button("btn-plain", fits ? "Поставить сюда " + next.id : next.id + " сюда не помещается",
-                       () => park(next.id, track.id));
-    put.disabled = !fits || busy; put.style.marginTop = "var(--space-3)"; put.style.width = "100%";
-    card.append(put);
+  card.hidden = !selected;
+  if (!selected) return;
+  if (selected.type === "track"){
+    const track = tracks.find(t => t.id === selected.id);
+    cardHead(card, "Путь " + track.id);
+    const facts = el("div","facts");
+    facts.append(el("div","", (track.covered ? "Под крышей" : "Открытый") + ", " + Math.round(track.length_m) + " м, вагонов: " + track.wagons.length));
+    card.append(facts);
+    if (!track.wagons.length){ card.append(el("p","caption muted","Путь пустой.")); return; }
+    card.append(el("p","caption muted","Очередь на выезд, первый выезжает первым:"));
+    const queue = el("ol","queue");
+    track.wagons.forEach((w, i) => {
+      const li = el("li"), b = el("button", w.blocked ? "is-blocked" : ""); b.type = "button";
+      b.append(el("span","", (i + 1) + ". " + w.id), el("span","", !w.ok ? "неисправен" : w.departure ? "выезд " + w.departure : "резерв"));
+      b.addEventListener("click", () => select("wagon", w.id));
+      li.append(b); queue.append(li);
+    });
+    card.append(queue);
+    return;
   }
-
-  if (!track.wagons.length){ card.append(el("p","caption muted","По плану этот путь пустой.")); return; }
-  card.append(el("p","caption muted","Очередь на выезд (первый выезжает первым):"));
-  const queue = el("ol","queue");
-  track.wagons.forEach((w, i) => {
-    const row = el("li");
-    const open = el("button", w.blocked ? "is-blocked" : ""); open.type = "button";
-    open.append(el("span","", (i + 1) + ". " + w.id + (w.parked ? "" : " · ещё едет")),
-      el("span","", w.departure ? "выход " + w.departure : (w.ok ? "резерв" : "неисправен")));
-    open.addEventListener("click", () => select("wagon", w.id));
-    row.append(open); queue.append(row);
-  });
-  card.append(queue);
-}
-
-function wagonCard(card, found){
-  const {track, index, wagon} = found;
-  card.append(cardHead("Вагон " + wagon.id));
-  card.append(el("span","ad-badge ad-badge--" + (wagon.blocked ? "danger" : wagon.parked ? "info" : "neutral"),
-    wagon.blocked ? "Заперт на пути " + track.id : wagon.parked ? "Стоит на пути " + track.id : "Ещё едет, по плану путь " + track.id));
-  const ahead = track.wagons.slice(0, index);
+  const id = selected.id, info = plan.wagons[id];
+  const track = tracks.find(t => t.wagons.some(w => w.id === id));
+  const index = track.wagons.findIndex(w => w.id === id), w = track.wagons[index];
+  cardHead(card, "Вагон " + id);
   const facts = el("div","facts");
-  facts.append(el("div","", (wagon.length_m > 25 ? "Длинный" : "Короткий") + ", " + wagon.length_m + " м"
-      + (wagon.pinned ? ". Наряд закреплён за ним вручную" : "")),
-    el("div","", "Утром: " + runText(wagon)),
-    el("div","", ahead.length
-      ? "Перед ним к выезду: " + ahead.map(w => w.id + (w.departure ? " (" + w.departure + ")" : " (без наряда)")).join(", ")
-      : "Стоит первым: путь перед ним свободен"));
-  if (!wagon.parked && wagon.ok) facts.append(el("div","muted","Наряд пока предварительный: он может смениться, пока не заехали все."));
+  facts.append(el("div","", info.model[0].toUpperCase() + info.model.slice(1) + ", " + info.length_m + " м" + (info.ok ? "" : ", неисправен")),
+    el("div","", "Стоит на пути " + track.id + ", " + (index === 0 ? "первым у выезда" : (index + 1) + "-м от выезда")),
+    el("div","", !info.ok ? "Утром не выезжает" : w.departure ? "Утром: маршрут " + w.route + ", выезд в " + w.departure : "Утром остаётся в резерве"));
+  if (w.blocked) facts.append(el("div","error","Как стоит сейчас - утром не выедет: перед ним те, кому выезжать позже."));
   card.append(facts);
-
-  const result = el("div","facts"); result.style.marginTop = "var(--space-3)";
-  if (!risk || risk.wagon !== wagon.id) result.append(el("div","muted","Считаю, что будет, если утром он не выйдет…"));
-  else {
-    result.append(el("b","", risk.problems.length
-      ? "Если утром не выйдет, под угрозой нарядов: " + risk.problems.length
-      : "Если утром не выйдет, ни один наряд не пострадает."));
-    const list = el("ul","list"); risk.problems.forEach(p => list.append(el("li","",p.text))); result.append(list);
-  }
-  card.append(result);
-
-  const row = el("div","row"); row.style.marginTop = "var(--space-3)";
+  const row = el("div","tools");
   row.append(button("btn-plain", "Весь путь " + track.id, () => select("track", track.id)));
-  if (!wagon.parked) row.append(button("btn-plain", "Он у ворот", () => {
-    $("wagon").value = wagon.id; $("wagon").dispatchEvent(new Event("change")); $("bHint").click();
-  }));
+  if (info.can_toggle) row.append(button("btn-plain", info.ok ? "Сломался - утром не выйдет" : "Починили",
+    () => work("Пересчитываю план…", async () => { load(await call("/api/broken", {wagon: id})); $("msg").textContent = ""; })));
   card.append(row);
 }
 
+/* ---------- список путей */
+
+function drawList(tracks){
+  const box = $("tracks"); box.textContent = "";
+  const longest = Math.max(...tracks.map(t => t.length_m));
+  const now = step ? plan.steps[step - 1].wagon : null;
+  const groups = [["Ю", "Открытые, южная группа"], ["З", "Через здание"], ["П", "Остальные пути"]];
+  for (const [letter, title] of groups){
+    box.append(el("div","group", title));
+    for (const track of tracks.filter(t => t.id[0] === letter)){
+      const line = el("div","track"); line.dataset.track = track.id;
+      if (selected && selected.type === "track" && selected.id === track.id) line.classList.add("hot");
+      const name = el("button","tname", track.id); name.type = "button"; name.append(el("small","", Math.round(track.length_m) + " м"));
+      name.addEventListener("click", () => select("track", track.id));
+      const rail = el("div","rail"); rail.style.width = (100 * track.length_m / longest) + "%";
+      for (const w of track.wagons){
+        const car = el("button","wagon"); car.type = "button"; car.dataset.wagon = w.id;
+        if (w.length_m > 25) car.classList.add("long");
+        if (!w.run) car.classList.add("none");
+        if (!w.ok) car.classList.add("broken");
+        if (w.blocked) car.classList.add("blocked");
+        if (w.id === now) car.classList.add("moving");
+        if (selected && selected.type === "wagon" && selected.id === w.id) car.classList.add("picked");
+        car.style.width = (100 * w.length_m / track.length_m) + "%";
+        car.append(el("b","", w.id.replace("Т-","")), el("span","", w.departure || (w.ok ? "рез." : "неиспр.")));
+        car.title = w.id + (!w.ok ? " · неисправен" : w.departure ? " · выезд " + w.departure : " · резерв");
+        car.setAttribute("aria-label", car.title);
+        car.addEventListener("click", () => select("wagon", w.id));
+        rail.append(car);
+      }
+      line.append(name, rail); box.append(line);
+    }
+  }
+}
+
+/* ---------- кнопки */
+
+$("bPrev").addEventListener("click", () => go(step - 1));
+$("bNext").addEventListener("click", () => go(step + 1));
+$("bShuffle").addEventListener("click", () => work("Считаю новую ночь…", async () => load(await call("/api/shuffle", {}))));
+$("bReset").addEventListener("click", () => work("Сбрасываю…", async () => load(await call("/api/reset", {}))));
 document.querySelectorAll("[data-view]").forEach(node => node.addEventListener("click", () => {
   map.show(node.dataset.view); pressed(node.dataset.view);
 }));
@@ -514,27 +513,18 @@ function pressed(view){
 }
 $("zoomIn").addEventListener("click", () => { map.zoomIn(); pressed(null); });
 $("zoomOut").addEventListener("click", () => { map.zoomOut(); pressed(null); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && selected) select(null); });
-
-$("bHint").addEventListener("click", () => {
-  const wagon = $("wagon").value;
-  work("Подбираю путь, это несколько секунд…", async () => showHint(wagon, (await call("/api/hint", {wagon})).options));
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, select, textarea")) return;
+  if (e.key === "Escape" && selected) select(null);
+  if (e.key === "ArrowRight") go(step + 1);
+  if (e.key === "ArrowLeft") go(step - 1);
 });
-$("wagon").addEventListener("change", () => { $("options").textContent = ""; mainIsHint(true); hinted = null; refresh(); });
-$("b10").addEventListener("click", () => work("Ставлю вагоны…", async () => render(await call("/api/batch", {count:10}))));
-$("bAll").addEventListener("click", () => work("Ставлю вагоны…", async () => render(await call("/api/batch", {count:1000}))));
-$("bUndo").addEventListener("click", () => work("Отменяю…", async () => render(await call("/api/undo", {}))));
-$("bReset").addEventListener("click", () => work("Начинаю заново…", async () => render(await call("/api/reset", {}))));
 
-work("Строю план ночи…", async () => {
+work("Считаю план…", async () => {
   const geo = await call("/geometry");
-  const fromMap = (type, id) => {
-    select(type, id);
-    if (matchMedia("(max-width: 900px)").matches) $("inspect").scrollIntoView({behavior: "smooth", block: "nearest"});
-  };
-  map = DepotMap($("map"), geo, {name: pretty, track: id => fromMap("track", id), wagon: id => fromMap("wagon", id)});
+  map = DepotMap($("map"), geo, {name: pretty, track: id => select("track", id), wagon: id => select("wagon", id)});
   $("credit").textContent = "Тащите карту мышью, приближайте кнопками или щипком. Данные карты: " + geo.source;
-  render(await call("/api/state"));
+  load(await call("/api/plan"));
 });
 </script>
 </body>

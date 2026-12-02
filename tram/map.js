@@ -43,7 +43,10 @@ window.DepotMap = function (svg, geo, handlers) {
   };
   const pad = (b, m) => ({x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m});
   const PRESETS = {
-    tracks: () => pad(bounds(Object.values(geo.tracks).flat()), 12),
+    // Основные пути с вагонами и манёвр текущего шага.
+    tracks: () => pad(bounds(Object.entries(geo.tracks)
+      .filter(([id]) => /^[ЮЗ]/.test(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
+      .flatMap(([, p]) => p).concat((marks.trail || []).flat())), 12),
     depot: () => ({x: -20, y: -20, w: geo.width + 40, h: geo.height + 40}),
     streets: () => ({...geo.area}),
   };
@@ -73,7 +76,9 @@ window.DepotMap = function (svg, geo, handlers) {
     geo.line.forEach(p => line(ground, p, "m-line"));
     geo.background.forEach(p => line(ground, p, "m-bg"));
 
-    const rails = add(svg, "g"), cars = add(svg, "g"), tags = add(svg, "g");
+    const rails = add(svg, "g"), trail = add(svg, "g"), cars = add(svg, "g"), tags = add(svg, "g");
+    // Путь, которым едет вагон на текущем шаге перестановки.
+    (marks.trail || []).forEach(p => line(trail, p, "m-trail"));
     for (const track of state.tracks) {
       const points = fromExit(track.id), length = total(points);
       const hot = marks.hot === track.id, chosen = marks.track === track.id;
@@ -96,7 +101,7 @@ window.DepotMap = function (svg, geo, handlers) {
         if (piece.length < 2) continue;
         const cls = ["m-car", w.length_m > 25 ? "long" : "", w.run ? "" : "none", w.ok ? "" : "broken",
           w.parked ? "" : "plan", w.blocked ? "blocked" : "",
-          marks.picked === w.id ? "picked" : (marks.risk && marks.risk.has(w.id) ? "risk" : "")].join(" ");
+          marks.picked === w.id ? "picked" : marks.moving === w.id ? "moving" : (marks.risk && marks.risk.has(w.id) ? "risk" : "")].join(" ");
         const group = add(cars, "g", cls);
         group.dataset.wagon = w.id;
         line(group, piece, "m-car-edge");
@@ -109,8 +114,7 @@ window.DepotMap = function (svg, geo, handlers) {
           add(group, "text", "m-car-text", {x: mid[0], y: mid[1] + 1.6, transform: `rotate(${turn} ${mid[0]} ${mid[1]})`})
             .textContent = w.id.replace("Т-", "");
         }
-        add(group, "title").textContent = w.id + (w.departure ? ", выход " + w.departure : ", без наряда")
-          + (w.parked ? "" : " (ещё не приехал)");
+        add(group, "title").textContent = w.id + (!w.ok ? ", неисправен" : w.departure ? ", выезд в " + w.departure : ", в резерве");
       }
     }
 
@@ -186,7 +190,8 @@ window.DepotMap = function (svg, geo, handlers) {
   return {
     update(nextState, nextMarks) {
       state = nextState; marks = nextMarks || {};
-      if (!box) box = fit(PRESETS[preset]());
+      // Пока пользователь сам не двигал карту, вид следует за шагами плана.
+      if (!box || preset) box = fit(PRESETS[preset || "tracks"]());
       draw();
     },
     show(name) { preset = name; box = fit(PRESETS[name]()); draw(); },
