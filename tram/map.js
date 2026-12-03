@@ -2,7 +2,7 @@
 "use strict";
 window.DepotMap = function (svg, source, handlers) {
   const trackSpacing = 1.28;
-  const travelSpeed = 450; // единиц схемы в секунду
+  const travelSpeed = 200; // единиц схемы в секунду
   const project = ([x, y]) => [x, y * trackSpacing];
   const projectLine = points => points.map(project);
   // Два участка городской линии из выгрузки OSM, примыкающие к выезду парка № 8.
@@ -312,7 +312,7 @@ window.DepotMap = function (svg, source, handlers) {
   function animateRoute(wagon, route, startPose, targetPose, shifts = []) {
     const length = total(route);
     if (!length) return Promise.resolve();
-    const duration = length / travelSpeed * 1000;
+    const duration = Math.max(900, length / travelSpeed * 1000);
     let angle = startPose.angle;
     const started = performance.now();
     const ease = progress => progress ** 2 * (3 - 2 * progress);
