@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import arrangement
+import optimal
 import shunt
 
 HERE = Path(__file__).resolve().parent
@@ -41,27 +42,33 @@ def clock(text: str) -> str:
     return text[1:] if text.startswith("0") else text
 
 
+START = 2   # учебная ночь № 2: есть что переставлять
+
+
 class Session:
     """Одна учебная ночь: порядок заезда, неисправные вагоны и найденный план."""
 
     def __init__(self):
-        self.seed, self.broken = 0, set()
+        self.seed, self.broken = START, set()
         self.edited = None
         self.data = json.loads((HERE / "учебная_ночь.json").read_text(encoding="utf-8"))
         self.original = {w["id"] for w in self.data["wagons"] if w["condition"] != "ok"}
         self.solve()
 
-    def solve(self, rows=None):
+    def solve(self, rows=None, keep=None):
+        """keep - закреплённые выходы {вагон: номер выхода}: пересчитать только перестановки."""
         if self.edited is None:
             depot, night, generated = shunt.load(seed=self.seed, broken=self.broken)
             rows = generated if rows is None else rows
         else:
             depot, night = self.depot, self.edited_night()
-        result = night.solve(rows)
+        result = optimal.solve_fixed(night, rows, keep) if keep else None
+        if result is None:      # с прежними выходами утро не собрать - выходы раздаются заново
+            result = optimal.solve(night, rows)
         self.depot, self.night, self.rows, self.result = depot, night, rows, result
 
     def reset(self):
-        self.seed, self.broken = 0, set()
+        self.seed, self.broken = START, set()
         self.edited = None
         self.solve()
 
@@ -159,8 +166,10 @@ class Session:
         return {c: r for c, r in rows.items() if r}
 
     def arrange(self, text: str):
+        """Диспетчер переставил вагоны руками: выходы остаются прежними, пересчитываются перестановки."""
         rows = self.parse(text)
-        self.solve(rows)
+        keep = {d["wagon"]: d["k"] for d in self.result["departures"] if d["wagon"]}
+        self.solve(rows, keep)
 
     def upload(self, name: str, payload: str):
         """Расстановка из файла: CSV, Excel, JSON или текст."""
@@ -179,7 +188,17 @@ class Session:
         return {self.depot.name(c): list(r) for c, r in rows.items() if r}
 
     def _blocked(self, rows: dict) -> list:
-        return [d["wagon"] for d in self.night.morning(rows)["departures"] if d["wagon"] and not d["clean"]]
+        """Вагоны, которым при такой расстановке мешает выехать вагон с более поздним выходом или без выхода.
+
+        Выходы - из найденного плана: тот же расчёт, что и перестановки."""
+        when = {d["wagon"]: d["k"] for d in self.result["departures"] if d["wagon"]}
+        late = len(self.night.runs)
+        out = []
+        for row in rows.values():
+            for i, w in enumerate(row):
+                if w in when and any(when.get(x, late) > when[w] for x in row[:i]):
+                    out.append(w)
+        return sorted(out, key=when.get)
 
     def _step_text(self, s: dict) -> dict:
         name = self.depot.name
@@ -198,7 +217,8 @@ class Session:
         runs = {r["id"]: r for r in night.runs}
         order = sorted(d.parking, key=lambda c: (d.name(c)[0] != "Ю", d.name(c)[0] != "З", len(d.name(c)), d.name(c)))
         morning = []
-        for dep in result["after"]["departures"]:
+        trapped = set(result["trapped"])
+        for dep in result["departures"]:
             run = runs[dep["run"]]
             route = None
             if dep["clean"]:
@@ -207,14 +227,15 @@ class Session:
                 route = [turn(line) for line in d.trail(table, table["gate"][2])]
             morning.append({"time": clock(run["departure"]), "route": run["route"], "run": run["id"],
                             "wagon": dep["wagon"], "track": d.name(dep["track"]) if dep["track"] is not None else None,
-                            "clean": dep["clean"], "trapped": bool(dep.get("trapped")),
+                            "clean": dep["clean"], "trapped": dep["wagon"] in trapped or bool(dep.get("trapped")),
                             "trail": route})
         steps, rows = [], self.rows
         for n, s in enumerate(result["steps"], 1):
             rows = night.apply(rows, s)
             steps.append({"n": n, "wagon": s["wagon"], **self._step_text(s), "trail": [turn(line) for line in s["trail"]],
                           "rows": self._rows(rows), "blocked": self._blocked(rows)})
-        after = result["after"]
+        start = self._blocked(self.rows)
+        missing = sum(1 for m in morning if not m["wagon"])
         return {
             "depot": "Трамвайный парк № 8",
             "tracks": [{"id": d.name(c), "length_m": d.chains[c]["length_m"], "covered": d.chains[c]["covered"],
@@ -228,13 +249,15 @@ class Session:
                            "ok": v["condition"] == "ok", "can_toggle": self.edited is not None or w not in self.original}
                        for w, v in night.wagons.items()},
             "runs": len(night.runs),
-            "start": {"rows": self._rows(self.rows), "blocked": self._blocked(self.rows),
-                      "missing": result["before"]["missing"]},
+            "start": {"rows": self._rows(self.rows), "blocked": start, "missing": missing},
             "steps": steps,
             "morning": morning,
-            "summary": {"before": result["before"]["blocked"], "after": after["blocked"],
-                        "trapped": sum(1 for x in after["departures"] if not x["clean"] and x.get("trapped")),
-                        "missing": after["missing"], "moves": len(steps)},
+            "summary": {"before": len(start), "after": sum(1 for m in morning if m["wagon"] and not m["clean"]),
+                        "trapped": sum(1 for m in morning if m["wagon"] and not m["clean"] and m["trapped"]),
+                        "missing": missing, "moves": len(steps),
+                        # Точность плана: меньше lower перестановок нельзя; optimal - минимум доказан.
+                        "lower": result["lower"], "optimal": result["optimal"], "complete": result["complete"],
+                        "seconds": result["seconds"], "method": result["method"]},
             "shuffled": self.seed > 0,
         }
 
