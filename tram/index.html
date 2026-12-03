@@ -61,15 +61,22 @@
   #mapPanel { position: relative; flex: 1; min-height: 0; isolation: isolate; }
   .arrangements { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     align-items: start; gap: var(--space-4); padding: var(--space-4) var(--space-5);
-    background: color-mix(in srgb, var(--bg) 55%, var(--surface)); border-top: 1px solid var(--border); }
+    background: color-mix(in srgb, var(--bg) 85%, var(--surface-sunken)); border-top: 1px solid var(--border); }
   .arrangements:not(:has(> section:not([hidden]))) { display: none; }
   .arrangements > .panel { min-width: 0; margin: 0; }
   #arrivalPanel, #listPanel { scroll-margin-top: calc(var(--bar-height) + var(--space-3)); }
   #draftError:empty, #msg:empty { display: none; }
+  /* Узкий экран: логотип и действия - первая строка, оба счётчика - одна строка под ними. */
+  @media (max-width: 900px) {
+    .bar__brand { order: 1; }
+    .bar__actions { order: 2; margin-left: auto; }
+    .bar__stats { order: 3; width: 100%; margin-left: 0; flex-wrap: nowrap; }
+    .bar__stat { white-space: nowrap; }
+  }
   @media (max-width: 600px) {
     .bar { padding-inline: var(--space-3); }
-    .bar__stats { order: 2; width: 100%; margin-left: 0; }
-    .bar__actions { margin-left: auto; }
+    .bar__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .bar__stat { padding-inline: var(--space-2); gap: 6px; }
     .bar__brand { gap: var(--space-3); }
     .bar__logo { height: 30px; }
     .arrangements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); padding: var(--space-3); }
@@ -92,7 +99,7 @@
   .error { color: var(--danger-text); }
 
   #map { position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-    background: color-mix(in srgb, var(--bg) 35%, var(--surface)); cursor: grab; touch-action: none; }
+    background: color-mix(in srgb, var(--bg) 65%, var(--surface)); cursor: grab; touch-action: none; }
   #map, #map * { -webkit-user-select: none; user-select: none; }
   #map.is-dragging, #map.is-dragging * { cursor: grabbing; }
   .map-tools, .map-zoom { position: absolute; right: var(--space-3); z-index: 2;
@@ -147,6 +154,7 @@
   #map .m-car.picked .m-car-edge { stroke: var(--ink); }
 
   #map .m-tag { cursor: pointer; }
+  #map .m-tag-leader { fill: none; stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
   #map .m-tag rect { fill: var(--surface); stroke: var(--accent-deep); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
   #map .m-tag text { fill: var(--ink); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
   #map .m-tag.hot rect { fill: var(--success-fill); stroke: var(--success-fill); }
@@ -244,6 +252,11 @@
   #map .m-queue-tag text { fill: #fff; text-anchor: middle; font: 600 11px var(--font-sans); }
   .exit-monitor { position: absolute; z-index: 1; top: 0; left: 0; width: min(244px, calc(100% - 24px));
     padding: var(--space-3); margin: 0; }
+  /* Пока выездов нет - компактный бейдж у ворот. */
+  .exit-monitor.is-compact { width: max-content; padding: 6px 6px 6px var(--space-3); border-radius: var(--radius-pill); }
+  .exit-monitor.is-compact .exit-count { align-items: center; }
+  .exit-monitor.is-compact .exit-history-title, .exit-monitor.is-compact #exitEmpty { display: none; }
+  .exit-count span { white-space: nowrap; }
   .exit-count { display: flex; justify-content: space-between; gap: var(--space-2); align-items: baseline; font: var(--text-label); }
   .exit-count .btn-close { width: 24px; height: 24px; font-size: 19px; }
   .exit-count strong { color: var(--accent-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -256,8 +269,15 @@
   .emulation-actions { margin-top: var(--space-2); display: grid; justify-items: start; gap: 4px; flex: none;
     container-type: inline-size; }
   .emulation-buttons { display: flex; align-items: stretch; gap: var(--space-2); }
-  #skipPlayback { flex: none; aspect-ratio: 1; padding: 0; justify-content: center; }
-  #skipPlayback svg { flex: none; }
+  .playback-control { flex: none; aspect-ratio: 1; padding: 0; justify-content: center; }
+  .playback-control[hidden] { display: none; }
+  .playback-control svg { flex: none; }
+  #pausePlayback .resume-icon, #pausePlayback[aria-pressed="true"] .pause-icon { display: none; }
+  #pausePlayback[aria-pressed="true"] .resume-icon { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .playback-control:not([hidden]) { animation: control-in var(--duration-base) var(--easing-soft) both; }
+  }
+  @keyframes control-in { from { opacity: 0; transform: scale(.85); } }
   .project-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
     gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5);
     border-top: 1px solid var(--border); background: var(--surface); }
@@ -309,7 +329,12 @@
   .move-direction.reverse { color: var(--warning-text); }
   .plan-list .route { overflow-wrap: anywhere; }
   .out-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font: var(--text-caption); }
-  .out-list li { display: grid; grid-template-columns: 42px 1fr auto; gap: var(--space-2); align-items: center; padding: 4px 6px; border-radius: 8px; }
+  .out-list li, .out-head { display: grid; grid-template-columns: 40px 64px minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--space-2); align-items: center; padding: 4px 6px; border-radius: 8px; }
+  .out-head { margin-top: var(--space-2); padding-block: 0 2px; color: var(--ink-muted); font: var(--text-caption); font-size: 11px; }
+  .out-head + .out-list { margin-top: 0; }
+  .out-route { font-variant-numeric: tabular-nums; }
+  .out-cell { min-width: 0; }
   .out-list li:nth-child(odd) { background: var(--bg); }
   .out-list .t { font-weight: 700; }
   .out-list .ad-badge { height: 22px; font-size: 11px; }
@@ -372,6 +397,7 @@
   .cell:hover, .cell[aria-pressed="true"] { border-color: var(--accent-deep); }
   .cell[aria-pressed="true"], .cells.is-drop-target { background: var(--bg); }
   .cell:active { cursor: grabbing; }
+  .cell.long { min-width: 92px; }   /* длинный вагон вдвое длиннее короткого, как на схеме */
   .cell.broken { background: var(--surface-sunken); color: var(--danger-text); }
   .drop-slot { display: none; min-width: 24px; height: 28px; border: 1px dashed var(--accent-deep); border-radius: 8px;
     background: var(--surface); color: var(--accent-text); cursor: pointer; }
@@ -510,12 +536,22 @@
           <section class="panel" id="planMorning" hidden>
             <div class="sidebar-heading" id="morningHeading"><h2>План выхода</h2></div>
             <div class="caption muted" id="outNote"></div>
+            <div class="out-head" aria-hidden="true"><span>Время</span><span>Маршрут</span><span>Вагон</span><span>Путь</span></div>
             <ol class="out-list" id="outList" tabindex="0" aria-label="Очередь выхода"></ol>
             <div class="emulation-actions">
               <div class="emulation-buttons">
                 <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runEmulation">Запустить эмуляцию</button>
-                <button class="ad-btn ad-btn--sm btn-plain" type="button" id="skipPlayback" aria-label="Ускорить"
-                        title="Ускорить" disabled>
+                <button class="ad-btn ad-btn--sm btn-plain playback-control" type="button" id="pausePlayback"
+                        aria-label="Пауза" title="Пауза" aria-pressed="false" hidden>
+                  <svg class="pause-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+                  </svg>
+                  <svg class="resume-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M7 5v14l12-7L7 5Z"/>
+                  </svg>
+                </button>
+                <button class="ad-btn ad-btn--sm btn-plain playback-control" type="button" id="skipPlayback" aria-label="Ускорить"
+                        title="Ускорить" hidden>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M3 5.5v13L12 12 3 5.5Zm9 0v13L21 12l-9-6.5Z"/>
                   </svg>
@@ -784,22 +820,34 @@ async function runMoves() {
 }
 
 async function withPlayback(play) {
-  const skip = $("skipPlayback");
+  const skip = $("skipPlayback"), pause = $("pausePlayback");
   skipRequested = false;
-  skip.disabled = false;
+  setPaused(false);
+  skip.disabled = pause.disabled = false;
+  skip.hidden = pause.hidden = false;
   try {
     await play();
   } finally {
-    skip.disabled = true;
+    setPaused(false);
+    skip.hidden = pause.hidden = true;
   }
 }
 
 $("runMove").addEventListener("click", () => work("", () => withPlayback(runMoves)));
 $("skipPlayback").addEventListener("click", () => {
   skipRequested = true;
-  $("skipPlayback").disabled = true;
+  $("skipPlayback").disabled = $("pausePlayback").disabled = true;
   map.finishMotion();
 });
+
+function setPaused(on) {
+  const pause = $("pausePlayback");
+  pause.setAttribute("aria-pressed", String(on));
+  pause.title = on ? "Продолжить" : "Пауза";
+  pause.setAttribute("aria-label", pause.title);
+  map?.setPaused(on);
+}
+$("pausePlayback").addEventListener("click", () => setPaused($("pausePlayback").getAttribute("aria-pressed") !== "true"));
 
 function resetEmulation() {
   emulation = null;
@@ -816,6 +864,8 @@ function updateExitMonitor() {
   const count = emulation?.departed.size ?? 0;
   $("exitCount").textContent = draftRows ? String(count) : count + " / " + plan.morning.length;
   $("exitEmpty").hidden = Boolean(history.length);
+  $("exitMonitor").classList.toggle("is-compact", !history.length);
+  map?.syncExitMonitor(false);
   $("exitHistory").replaceChildren(...history.map(departure => {
     const time = el("time", "", departure.time);
     time.dateTime = departure.time.padStart(5, "0");
@@ -1001,10 +1051,10 @@ function drawMorning(){
   $("outNote").textContent = "Выходы по порядку времени. Сразу и вперёд: " + clean + " из " + plan.morning.length + ".";
   plan.morning.forEach(m => {
     const li = el("li");
-    const route = el("span", "", "маршрут " + m.route);
-    if (m.wagon) route.append(" · ", morningReference("wagon", m.wagon));
-    if (m.track) route.append(" с пути ", morningReference("track", m.track));
-    li.append(el("span", "t", m.time), route);
+    const cell = (type, id) => { const c = el("span", "out-cell"); if (id) c.append(morningReference(type, id)); return c; };
+    li.append(el("span", "t", m.time), el("span", "out-route", m.route), cell("wagon", m.wagon), cell("track", m.track));
+    li.setAttribute("aria-label", [m.time, "маршрут " + m.route, m.wagon && "вагон " + pretty(m.wagon),
+      m.track && "путь " + pretty(m.track)].filter(Boolean).join(", "));
     if (!m.wagon) li.append(el("span","ad-badge ad-badge--danger","нет вагона"));
     else if (m.trapped) li.append(el("span","ad-badge ad-badge--danger","нужна буксировка"));
     else if (!m.clean) li.append(el("span","ad-badge ad-badge--warning","с манёвром"));
@@ -1283,7 +1333,7 @@ function drawGrid(rows){
       cells.append(el("span", "arrow", "▶"));
       for (const id of wagons) {
         const wagon = plan.wagons[id];
-        const card = el("button", wagon.ok ? "cell" : "cell broken", short(id));
+        const card = el("button", "cell" + (wagon.ok ? "" : " broken") + (wagon.length_m > 25 ? " long" : ""), short(id));
         card.type = "button";
         card.draggable = true;
         card.dataset.wagon = id;
@@ -1557,9 +1607,9 @@ function createMap(geo) {
       if (monitor.hidden) return;
       const sidebarWidth = !sidebar.inert && mapPanel.clientWidth >= 800 ? mapPanel.clientWidth - sidebar.offsetLeft : 0;
       const right = mapPanel.clientWidth - sidebarWidth;
-      const width = Math.max(176, Math.min(244, x - 30, right - 24));
-      monitor.style.width = `${width}px`;
-      const left = Math.max(12, Math.min(x - width - 18, right - width - 12));
+      // Ширина не зависит от положения ворот: при сдвиге схемы карточка не сжимается.
+      const width = monitor.offsetWidth;
+      const left = Math.max(12, Math.min(x - width / 2, right - width - 12));
       const height = mapPanel.clientHeight, cardHeight = monitor.offsetHeight;
       let top = Math.max(12, Math.min(y + 20, height - cardHeight - 12));
       if (!inspect.hidden && left < inspect.offsetLeft + inspect.offsetWidth && left + width > inspect.offsetLeft) {

@@ -3,6 +3,9 @@
 window.DepotMap = function (svg, source, handlers) {
   const trackSpacing = 1.28;
   const travelSpeed = 200; // единиц схемы в секунду
+  // Часы анимации перемещений: на паузе стоят, после паузы идут дальше с того же места.
+  let clockShift = 0, pausedAt = null;
+  const clock = () => (pausedAt ?? performance.now()) - clockShift;
   const project = ([x, y]) => [x, y * trackSpacing];
   const projectLine = points => points.map(project);
   // Два участка городской линии из выгрузки OSM, примыкающие к выезду парка № 8.
@@ -223,7 +226,7 @@ window.DepotMap = function (svg, source, handlers) {
         group.dataset.wagonTrack = track.id;
         wagonGroups.set(w.id, group);
         drawWagonBody(group, span);
-        if (5 / unit >= 7) {             // номер пишем, только когда его можно прочитать
+        if (3.2 / unit >= 8.5) {         // номер пишем, только когда его можно прочитать (от 8,5 px)
           add(group, "text", "m-car-text", {x: 0, y: 1.3})
             .textContent = w.id.replace("Т-", "");
         }
@@ -233,25 +236,57 @@ window.DepotMap = function (svg, source, handlers) {
       }
     }
 
-    // Названия путей - ближе к въездному концу. Каждому берётся первое место, не занятое другими.
-    const size = 6.5;
-    const taken = [];
-    for (const track of state.tracks) {
-      const points = fromExit(track.id), length = total(points);
-      const text = handlers.name(track.id), width = size * (text.length * 0.62 + 0.8), height = size * 1.44;
-      const free = q => taken.every(t => Math.abs(t[0] - q[0]) >= (t[2] + width) / 2 + 1 || Math.abs(t[1] - q[1]) >= height + 0.5);
-      let p = null;
-      for (let at = length - 6; at > 0 && !p; at -= 7) {
-        const q = slice(points, at, at + 0.1)[0];
-        if (free(q)) p = q;
+    // Названия путей - колонкой за въездным концом, как номера платформ: не перекрывают вагоны.
+    const size = 6, outset = 4;
+    const entries = state.tracks.map(track => {
+      const points = fromExit(track.id), length = total(points), tip = points.at(-1);
+      const back = slice(points, Math.max(0, length - 4), length)[0];
+      const run = Math.hypot(tip[0] - back[0], tip[1] - back[1]) || 1;
+      const text = handlers.name(track.id);
+      const dx = (tip[0] - back[0]) / run;
+      return {track, text, tip, side: dx >= 0 ? 1 : -1, width: size * (text.length * 0.62 + 0.8)};
+    });
+    // Одна колонка на группу путей (Зд, Ю, П) с одной стороной въезда и концами рядом друг с другом.
+    const height = size * 1.44, columns = [];
+    for (const e of [...entries].sort((a, b) => a.tip[0] - b.tip[0])) {
+      const key = e.text.replace(/\d+$/, "") + e.side;
+      // Соседние пути: концы недалеко по горизонтали и есть сосед по вертикали.
+      const column = columns.find(c => c.key === key && c.items.some(o =>
+        Math.abs(o.tip[0] - e.tip[0]) <= 90 && Math.abs(o.tip[1] - e.tip[1]) <= 45));
+      if (column) column.items.push(e); else columns.push({key, items: [e]});
+    }
+    // Колонки, которые соединились через соседей, сливаются в одну.
+    for (let merged = true; merged;) {
+      merged = false;
+      for (let i = 0; i < columns.length && !merged; i++) for (let j = i + 1; j < columns.length && !merged; j++) {
+        const [a, b] = [columns[i], columns[j]];
+        if (a.key === b.key && a.items.some(o => b.items.some(e =>
+          Math.abs(o.tip[0] - e.tip[0]) <= 90 && Math.abs(o.tip[1] - e.tip[1]) <= 45))) {
+          a.items.push(...b.items); columns.splice(j, 1); merged = true;
+        }
       }
-      p = p || slice(points, length / 2, length / 2 + 0.1)[0];
-      taken.push([p[0], p[1], width]);
-      const tag = add(tags, "g", "m-tag" + (marks.hot === track.id ? " hot" : "") + (marks.track === track.id ? " chosen" : ""));
-      tag.dataset.track = track.id;
-      tag.dataset.trackVisual = track.id;
-      add(tag, "rect", "", {x: p[0] - width / 2, y: p[1] - height / 2, width, height, rx: size * 0.4});
-      add(tag, "text", "", {x: p[0], y: p[1] + size * 0.36, "font-size": size}).textContent = text;
+    }
+    for (const {items} of columns) {
+      const side = items[0].side;
+      const edge = Math.max(...items.map(e => side * e.tip[0])) * side + side * outset;
+      // Сверху вниз без наложений: подпись сдвигается ниже, выноска ведёт к своему пути.
+      items.sort((a, b) => a.tip[1] - b.tip[1]);
+      let last = -Infinity;
+      for (const e of items) {
+        e.y = Math.max(e.tip[1], last + height + 1);
+        last = e.y;
+      }
+      const shift = (items.at(-1).y - items.at(-1).tip[1]) / 2;   // сдвиг делим вверх и вниз поровну
+      for (const e of items) {
+        const cy = e.y - shift, cx = edge + side * e.width / 2, id = e.track.id;
+        const tag = add(tags, "g", "m-tag" + (marks.hot === id ? " hot" : "") + (marks.track === id ? " chosen" : ""));
+        tag.dataset.track = id;
+        tag.dataset.trackVisual = id;
+        if (Math.abs(edge - e.tip[0]) > 1.5 || Math.abs(cy - e.tip[1]) > 0.5)
+          add(tag, "path", "m-tag-leader", {d: `M${e.tip[0]} ${e.tip[1]}L${edge - side * 2} ${cy}H${edge}`});
+        add(tag, "rect", "", {x: cx - e.width / 2, y: cy - height / 2, width: e.width, height, rx: size * 0.4});
+        add(tag, "text", "", {x: cx, y: cy + size * 0.36, "font-size": size}).textContent = e.text;
+      }
     }
 
     const queue = add(svg, "g");
@@ -315,7 +350,7 @@ window.DepotMap = function (svg, source, handlers) {
     if (!length) return Promise.resolve();
     const duration = Math.max(900, length / travelSpeed * 1000);
     let angle = startPose.angle;
-    const started = performance.now();
+    const started = clock();
     const ease = progress => progress ** 2 * (3 - 2 * progress);
     function render(id, pose) {
       wagonMotion.set(id, pose);
@@ -332,8 +367,8 @@ window.DepotMap = function (svg, source, handlers) {
         finishMotion = null;
         resolve();
       };
-      function advance(now) {
-        const progress = Math.min(1, (now - started) / duration);
+      function advance() {
+        const progress = Math.min(1, (clock() - started) / duration);
         const distance = length * progress;
         const point = slice(route, distance, distance)[0];
         const direction = slice(route, Math.max(0, distance - 2), Math.min(length, distance + 2));
@@ -512,7 +547,11 @@ window.DepotMap = function (svg, source, handlers) {
     },
     animateMove,
     animateDeparture,
-    finishMotion() { finishMotion?.(); },
+    finishMotion() { this.setPaused(false); finishMotion?.(); },
+    setPaused(on) {
+      if (on && pausedAt === null) pausedAt = performance.now();
+      if (!on && pausedAt !== null) { clockShift += performance.now() - pausedAt; pausedAt = null; }
+    },
     zoomIn() { animateZoom(0.8); },
     zoomOut() { animateZoom(1 / 0.8); },
     get preset() { return preset; },
