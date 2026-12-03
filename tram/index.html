@@ -527,7 +527,9 @@
               <ul class="summary" id="summary"></ul>
               <ol class="plan-list" id="stepList" tabindex="0" aria-label="Список перестановок"></ol>
               <div class="move-actions" id="moveActions" hidden>
-                <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runMove">В работу</button>
+                <div class="emulation-buttons" id="moveButtons">
+                  <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runMove">В работу</button>
+                </div>
                 <p class="caption muted" id="moveHint" role="status"></p>
               </div>
             </div>
@@ -539,7 +541,7 @@
             <div class="out-head" aria-hidden="true"><span>Время</span><span>Маршрут</span><span>Вагон</span><span>Путь</span></div>
             <ol class="out-list" id="outList" tabindex="0" aria-label="Очередь выхода"></ol>
             <div class="emulation-actions">
-              <div class="emulation-buttons">
+              <div class="emulation-buttons" id="emulationButtons">
                 <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runEmulation">Запустить эмуляцию</button>
                 <button class="ad-btn ad-btn--sm btn-plain playback-control" type="button" id="pausePlayback"
                         aria-label="Пауза" title="Пауза" aria-pressed="false" hidden>
@@ -819,8 +821,10 @@ async function runMoves() {
   }
 }
 
-async function withPlayback(play) {
+// Пауза и перемотка встают рядом с той кнопкой, которая запустила проигрывание.
+async function withPlayback(play, host) {
   const skip = $("skipPlayback"), pause = $("pausePlayback");
+  host.append(pause, skip);
   skipRequested = false;
   setPaused(false);
   skip.disabled = pause.disabled = false;
@@ -833,7 +837,7 @@ async function withPlayback(play) {
   }
 }
 
-$("runMove").addEventListener("click", () => work("", () => withPlayback(runMoves)));
+$("runMove").addEventListener("click", () => work("", () => withPlayback(runMoves, $("moveButtons"))));
 $("skipPlayback").addEventListener("click", () => {
   skipRequested = true;
   $("skipPlayback").disabled = $("pausePlayback").disabled = true;
@@ -940,7 +944,7 @@ async function runEmulation() {
   }
 }
 
-$("runEmulation").addEventListener("click", () => work("", () => withPlayback(runEmulation)));
+$("runEmulation").addEventListener("click", () => work("", () => withPlayback(runEmulation, $("emulationButtons"))));
 
 /* ---------- правая колонка */
 
