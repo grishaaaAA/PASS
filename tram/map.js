@@ -188,7 +188,9 @@ window.DepotMap = function (svg, source, handlers) {
     gateIcon = add(gate, "g", "", {transform: `scale(${unit})`});
     add(gateIcon, "title").textContent = "Выезд из депо";
     add(gateIcon, "rect", "", {x: -17, y: -17, width: 34, height: 34, rx: 9});
-    add(gateIcon, "path", "", {d: "M-11 9V-8h22V9M-7 9V-3l7 3v9m7 0V-3L0 0M-11-8v-2m22 2v-2"});
+    // Иконка «gate» из Material Symbols (сетка 960, outlined).
+    add(gateIcon, "path", "", {transform: "scale(0.0229) translate(-480 480)",
+      d: "M80-280v-400h60v400H80Zm120 80v-410q0-63 44-106.5T350-760h260q63 0 106.5 43.5T760-610v410H200Zm620-80v-400h60v400h-60ZM480-480ZM260-260h190v-190h-80v-60h80v-190H350q-37 0-63.5 26T260-610v350Zm250 0h190v-350q0-38-26-64t-64-26H510v190h80v60h-80v190Z"});
     const cars = add(svg, "g"), tags = add(svg, "g");
     // Путь, которым едет вагон на текущем шаге перестановки.
     (marks.trail || []).forEach(p => line(trail, projectLine(p), "m-trail"));

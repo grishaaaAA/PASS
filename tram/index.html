@@ -162,8 +162,7 @@
   #map .m-gate-marker { cursor: pointer; }
   #map .m-gate-marker:hover rect, #map .m-gate-marker:focus-visible rect { stroke: var(--accent-deep); }
   #map .m-gate-marker rect { fill: var(--surface); stroke: var(--border-strong); }
-  #map .m-gate-marker path { fill: none; stroke: var(--ink); stroke-width: 1.8;
-    stroke-linecap: round; stroke-linejoin: round; }
+  #map .m-gate-marker path { fill: var(--ink); stroke: none; }
 
   #mapPanel { overflow: clip; --move-yellow: #f5ca45; --plan-top: var(--space-4); --plan-right: var(--space-5); --plan-width: 360px; --map-icon-size: 40px;
     --panel-duration: var(--duration-slow); --map-controls-x: calc(0px - var(--plan-width) - var(--plan-right)); }
