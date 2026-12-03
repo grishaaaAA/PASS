@@ -553,7 +553,7 @@ async function work(text, job){
 }
 function lock(){
   ["calcCurrent", "headerArrange", "headerClose"].forEach(id => $(id).disabled = busy || !plan);
-  $("runMove").disabled = busy || !plan || Boolean(draftRows) || step === plan.steps.length || Boolean(previewStep && previewStep !== step + 1);
+  $("runMove").disabled = busy || !plan || Boolean(draftRows) || step === plan.steps.length;
   document.querySelectorAll("#stepList button, #grid button, #arrivals select, #startArrange, #calcGenerate, #previewDialog button, #previewArrivals input, #previewArrivals select")
     .forEach(control => control.disabled = busy);
 }
@@ -616,19 +616,22 @@ function previewMove(n) {
 }
 
 $("runMove").addEventListener("click", () => {
-  const next = plan?.steps[step];
-  if (!next || draftRows || (previewStep && previewStep !== next.n)) return;
+  if (!plan?.steps[step] || draftRows) return;
   work("", async () => {
-    previewStep = next.n;
-    refresh();
-    $("runMove").textContent = "Вагон в пути…";
+    $("runMove").textContent = "Перестановки выполняются…";
     try {
-      await map.animateMove(next, tracksNow(next));
-      step = next.n;
+      for (const move of plan.steps.slice(step)) {
+        previewStep = move.n;
+        $("moveHint").textContent = "Перестановка " + move.n + " из " + plan.steps.length;
+        refresh();
+        await map.animateMove(move, tracksNow(move));
+        step = move.n;
+      }
       previewStep = 0;
       refresh();
     } finally {
       $("runMove").textContent = "В работу";
+      $("moveHint").textContent = "";
     }
   });
 });
@@ -711,8 +714,6 @@ function drawStep() {
   $("moveStatus").dataset.state = remaining ? "blocked" : "empty";
   $("moveCount").textContent = remaining;
   $("moveActions").hidden = !remaining;
-  $("moveHint").textContent = remaining && previewStep && previewStep !== step + 1
-    ? "Следующая по плану — перестановка № " + (step + 1) + "." : "";
   result.hidden = Boolean(remaining);
   if (!remaining) {
     result.classList.toggle("error", unavailable);

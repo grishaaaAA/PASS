@@ -16,7 +16,7 @@ window.DepotMap = function (svg, source, handlers) {
   let state = null, marks = {}, box = null, preset = "depot", drag = null, dragged = false;
   let zoomMotion = null;
   let gestureRedraw = null, safariScale = null;
-  let wagonMotion = null, movingGroup = null;
+  const wagonMotion = new Map(), wagonGroups = new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const add = (parent, tag, cls, attrs) => {
@@ -114,6 +114,10 @@ window.DepotMap = function (svg, source, handlers) {
     return Math.atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI;
   }
 
+  function wagonPose(piece, span) {
+    return {point: slice(piece, span / 2, span / 2)[0], angle: heading(piece[0], piece.at(-1))};
+  }
+
   function positionWagon(group, point, angle) {
     group.setAttribute("transform", `translate(${point[0]} ${point[1]}) rotate(${angle})`);
     const label = group.querySelector(".m-car-text");
@@ -138,7 +142,7 @@ window.DepotMap = function (svg, source, handlers) {
     if (!state || !box) return;
     clearTimeout(gestureRedraw);
     svg.textContent = "";
-    movingGroup = null;
+    wagonGroups.clear();
     updateViewBox();
     const unit = box.w / (svg.clientWidth || 800);       // метров в одном пикселе экрана
     const ground = add(svg, "g");
@@ -172,17 +176,15 @@ window.DepotMap = function (svg, source, handlers) {
         const cls = ["m-car", long ? "long" : "", w.ok ? "" : "broken",
           w.parked ? "" : "plan", w.blocked ? "blocked" : "",
           marks.picked === w.id ? "picked" : marks.moving === w.id ? "moving" : (marks.risk && marks.risk.has(w.id) ? "risk" : "")].join(" ");
-        const point = slice(piece, span / 2, span / 2 + 0.1)[0];
-        const angle = heading(piece[0], piece.at(-1));
         const group = add(cars, "g", cls);
         group.dataset.wagon = w.id;
+        wagonGroups.set(w.id, group);
         drawWagonBody(group, span, long && span > 9);
         if (5 / unit >= 7) {             // номер пишем, только когда его можно прочитать
           add(group, "text", "m-car-text", {x: long ? -span * .2 : 0, y: 1.3})
             .textContent = w.id.replace("Т-", "");
         }
-        if (w.id === marks.moving) movingGroup = group;
-        const pose = wagonMotion?.id === w.id ? wagonMotion : {point, angle};
+        const pose = wagonMotion.get(w.id) ?? wagonPose(piece, span);
         positionWagon(group, pose.point, pose.angle);
         add(group, "title").textContent = w.id + (!w.ok ? ", неисправен" : w.pending ? ", выезд ещё не рассчитан" : w.departure ? ", выезд в " + w.departure : ", в резерве");
       }
@@ -240,28 +242,48 @@ window.DepotMap = function (svg, source, handlers) {
     const route = [exit, ...move.trail.map(projectLine), entry].flat();
     const length = total(route);
     if (!length) return Promise.resolve();
-    stopZoom();
-    preset = "tracks";
-    box = fitPreset(preset);
-    const duration = Math.max(1700, Math.min(4400, 1300 + length * 4));
+    const shifts = [];
+    for (const id of [move.from, move.to]) {
+      const current = state.tracks.find(track => track.id === id);
+      const next = destinationTracks.find(track => track.id === id);
+      const previous = new Map(wagonPlacements(current).map(place => [place.wagon.id, place]));
+      for (const place of wagonPlacements(next)) {
+        const before = previous.get(place.wagon.id);
+        if (before?.span && place.span && Math.abs(before.center - place.center) > 0.01) {
+          shifts.push({before, place, delay: id === move.to ? .35 : .22});
+        }
+      }
+    }
+    const duration = Math.max(1550, Math.min(3900, 1150 + length * 3.5));
+    const startPose = wagonPose(origin.piece, origin.span), targetPose = wagonPose(target.piece, target.span);
+    let angle = startPose.angle;
     const started = performance.now();
-    wagonMotion = {id: move.wagon, point: route[0], angle: heading(origin.piece[0], origin.piece.at(-1))};
-    draw();
+    const ease = progress => progress ** 2 * (3 - 2 * progress);
+    function render(id, pose) {
+      wagonMotion.set(id, pose);
+      const group = wagonGroups.get(id);
+      if (group) positionWagon(group, pose.point, pose.angle);
+    }
 
     return new Promise(resolve => {
       function advance(now) {
         const progress = Math.min(1, (now - started) / duration);
-        const distance = length * progress ** 2 * (3 - 2 * progress);
+        const distance = length * ease(progress);
         const point = slice(route, distance, distance)[0];
         const direction = slice(route, Math.max(0, distance - 2), Math.min(length, distance + 2));
         const turn = heading(direction[0], direction.at(-1));
-        const difference = ((turn - wagonMotion.angle + 270) % 180 + 180) % 180 - 90;
-        wagonMotion.point = point;
-        wagonMotion.angle += difference * 0.3;
-        if (movingGroup) positionWagon(movingGroup, point, wagonMotion.angle);
+        const difference = ((turn - angle + 270) % 180 + 180) % 180 - 90;
+        angle += difference * .3;
+        for (const {before, place, delay} of shifts) {
+          const travel = ease(Math.max(0, Math.min(1, (progress - delay) / .42)));
+          const center = before.center + (place.center - before.center) * travel;
+          const piece = slice(place.points, center - place.span / 2, center + place.span / 2);
+          render(place.wagon.id, wagonPose(piece, total(piece)));
+        }
+        render(move.wagon, progress === 1 ? targetPose : {point, angle});
         if (progress < 1) requestAnimationFrame(advance);
         else {
-          wagonMotion = null;
+          wagonMotion.clear();
           resolve();
         }
       }
