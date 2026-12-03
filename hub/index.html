@@ -47,6 +47,8 @@
   .project-footer__links { display: flex; align-items: center; gap: var(--space-4); }
   .project-footer a { display: inline-flex; align-items: center; border-radius: 4px; min-height: 32px; }
   .project-footer img { display: block; width: auto; height: 23px; }
+  /* Знак Корягин Дизайн оптически мельче - на четверть выше, как на входе в BUS */
+  .project-footer img.project-footer__kd { height: 29px; }
   .project-footer a:hover img { opacity: .7; }
   .project-footer__x { flex: none; color: var(--ink-muted); }
 
@@ -75,7 +77,7 @@
   <header class="brand">
     <img src="ds/logo.svg" alt="AUTODISP" width="180" height="40">
     <h1>Выберите рабочее место</h1>
-    <p>Автобусы и трамваи «Пассажиравтотранса» планируются в разных интерфейсах.</p>
+    <p>Автобусы и трамваи Ленинградской области планируются в разных интерфейсах.</p>
   </header>
 
   <ul class="apps">
@@ -108,7 +110,7 @@
   <p>© 2026 AUTODISP</p>
   <div class="project-footer__links">
     <a href="https://koryagindesign.com/" target="_blank" rel="noopener">
-      <img src="media/koryagin-design.svg" alt="КОРЯГИН ДИЗАЙН">
+      <img class="project-footer__kd" src="media/koryagin-design.svg" alt="КОРЯГИН ДИЗАЙН">
     </a>
     <svg class="project-footer__x" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     <a href="https://safarovsolutions.com/" target="_blank" rel="noopener">
