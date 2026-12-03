@@ -4,19 +4,28 @@ window.DepotMap = function (svg, source, handlers) {
   const trackSpacing = 1.28;
   const project = ([x, y]) => [x, y * trackSpacing];
   const projectLine = points => points.map(project);
+  // Два участка городской линии из выгрузки OSM, примыкающие к выезду парка № 8.
+  const outboundTracks = [
+    [[36.5, 55.9], [-21.1, 16.1], [-81.1, -24]],
+    [[5.8, 26.1], [-20.1, 7.2], [-136.6, -76.8]],
+  ].map(projectLine);
+  const outboundPoints = outboundTracks.flat();
+  const depotLeft = Math.min(source.bounds.x, ...outboundPoints.map(([x]) => x - 15));
+  const depotTop = Math.min(source.bounds.y * trackSpacing, ...outboundPoints.map(([, y]) => y - 15));
   const geo = {
     ...source,
     tracks: Object.fromEntries(Object.entries(source.tracks).map(([id, points]) => [id, projectLine(points)])),
     background: source.background.map(projectLine),
     gate: project(source.gate),
-    bounds: {...source.bounds, y: source.bounds.y * trackSpacing, h: source.bounds.h * trackSpacing},
+    bounds: {x: depotLeft, y: depotTop,
+      w: source.bounds.x + source.bounds.w - depotLeft, h: (source.bounds.y + source.bounds.h) * trackSpacing - depotTop},
   };
   let highlighted = {};
   const NS = "http://www.w3.org/2000/svg";
   let state = null, marks = {}, box = null, preset = "depot", drag = null, dragged = false;
-  let zoomMotion = null;
+  let zoomMotion = null, finishMotion = null;
   let gestureRedraw = null, safariScale = null;
-  const wagonMotion = new Map(), wagonGroups = new Map();
+  const wagonMotion = new Map(), wagonGroups = new Map(), queueTags = new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const add = (parent, tag, cls, attrs) => {
@@ -95,15 +104,23 @@ window.DepotMap = function (svg, source, handlers) {
 
   function updateViewBox() {
     svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
+    const scale = svg.clientWidth / box.w;
+    if (!scale) return;
+    for (const tag of queueTags.values()) tag.firstElementChild.setAttribute("transform", `scale(${1 / scale})`);
+    handlers.positionExit((geo.gate[0] - box.x) * scale, (geo.gate[1] - box.y) * scale);
   }
 
   function wagonPlacements(track, wagons = track.wagons) {
     const points = fromExit(track.id), length = total(points);
     const scale = length / total(source.tracks[track.id]);
-    let offset = Math.max(0, (length - track.length_m * scale) / 2);
+    // Вместимость уже исключает зоны стрелок с обеих сторон пути.
+    const clearance = Math.max(0, (length - track.capacity_m * scale) / 2);
+    const parkingEnd = length - clearance;
+    let offset = clearance;
     return wagons.map(wagon => {
       const start = offset + 0.5;
-      const piece = slice(points, start, offset + wagon.length_m * scale - 0.5);
+      const end = Math.min(parkingEnd, offset + wagon.length_m * scale - 0.5);
+      const piece = end > start ? slice(points, start, end) : [];
       offset += (wagon.length_m + state.gap_m) * scale;
       const span = total(piece), center = start + span / 2;
       return {wagon, points, piece, span, center};
@@ -125,17 +142,27 @@ window.DepotMap = function (svg, source, handlers) {
     if (label) label.setAttribute("transform", Math.abs(turn) > 90 ? `rotate(180 ${label.getAttribute("x")} 0)` : "");
   }
 
-  function drawWagonBody(group, span, long) {
-    const half = span / 2;
-    const nose = Math.min(2.6, span * 0.2);
-    const shoulder = half - nose;
-    const upperJoint = long ? "H2 L.85, -1.6 H-.85 L-2,-2.6" : "";
-    const lowerJoint = long ? "H-2 L-.85,1.6 H.85 L2,2.6" : "";
-    const hull = `M${-shoulder},-2.6 L${-half},-1.18 V1.18 L${-shoulder},2.6
-      ${lowerJoint} H${shoulder} L${half},1.18 V-1.18 L${shoulder},-2.6 ${upperJoint} Z`;
-    add(group, "path", "m-car-halo", {d: hull});
-    add(group, "path", "m-car-edge", {d: hull});
-    add(group, "path", "m-car-body", {d: hull});
+  function drawQueueTag(layer, id, label, side, scale) {
+    const group = wagonGroups.get(id);
+    if (!group) return;
+    const cls = side === -1 ? "next" : "waiting";
+    group.classList.add(cls);
+    const anchor = add(layer, "g", "m-queue-tag " + cls);
+    const badge = add(anchor, "g", "", {transform: `scale(${scale})`});
+    const y = side === -1 ? -37 : 16;
+    add(badge, "path", "", {d: `M0 ${side * 6} V${side * 16}`});
+    add(badge, "rect", "", {x: -37, y, width: 74, height: 21, rx: 7});
+    add(badge, "text", "", {x: 0, y: y + 14}).textContent = label;
+    const {e: x, f: yMap} = group.transform.baseVal.getItem(0).matrix;
+    anchor.setAttribute("transform", `translate(${x} ${yMap})`);
+    queueTags.set(id, anchor);
+  }
+
+  function drawWagonBody(group, span) {
+    const body = {x: -span / 2, y: -2.5, width: span, height: 5, rx: 1.3};
+    add(group, "rect", "m-car-halo", body);
+    add(group, "rect", "m-car-edge", body);
+    add(group, "rect", "m-car-body", body);
   }
 
   function draw() {
@@ -143,45 +170,48 @@ window.DepotMap = function (svg, source, handlers) {
     clearTimeout(gestureRedraw);
     svg.textContent = "";
     wagonGroups.clear();
+    queueTags.clear();
     updateViewBox();
     const unit = box.w / (svg.clientWidth || 800);       // метров в одном пикселе экрана
     const ground = add(svg, "g");
 
     geo.background.forEach(p => line(ground, p, "m-bg"));
+    outboundTracks.forEach(points => line(ground, points, "m-outbound"));
 
-    const rails = add(svg, "g"), trail = add(svg, "g"), cars = add(svg, "g"), tags = add(svg, "g");
+    const rails = add(svg, "g"), arrows = add(svg, "g", "m-directions"), trail = add(svg, "g");
+    const cars = add(svg, "g"), tags = add(svg, "g");
     // Путь, которым едет вагон на текущем шаге перестановки.
     (marks.trail || []).forEach(p => line(trail, projectLine(p), "m-trail"));
     for (const track of state.tracks) {
       const points = fromExit(track.id), length = total(points);
       const hot = marks.hot === track.id, chosen = marks.track === track.id;
-      line(rails, points, "m-track-bed");
-      line(rails, points, "m-track-sleepers");
       const rail = line(rails, points, "m-track" + (hot ? " hot" : "") + (chosen ? " chosen" : ""));
       rail.dataset.trackVisual = track.id;
 
       // Широкая невидимая полоса: по тонкой линии трудно попасть.
       const hit = line(rails, points, "m-hit");
       hit.dataset.track = track.id;
-      add(hit, "title").textContent = "Путь " + handlers.name(track.id) + ": нажмите, чтобы посмотреть";
 
       // Стрелка на выездном конце.
-      const tip = points[0], next = slice(points, 0, Math.min(12, length)).at(-1);
+      const tip = points[0], next = slice(points, 0, Math.min(4, length)).at(-1);
       const angle = Math.atan2(tip[1] - next[1], tip[0] - next[0]) * 180 / Math.PI;
-      add(rails, "path", "m-arrow", {d: "M0,-3 L6,0 L0,3 Z", transform: `translate(${tip[0]},${tip[1]}) rotate(${angle})`});
+      const arrow = add(arrows, "path", "m-arrow", {d: "M-3.2,-1.6 L2.2,0 L-3.2,1.6 Z",
+        transform: `translate(${tip[0]},${tip[1]}) rotate(${angle})`});
+      arrow.dataset.directionTrack = track.id;
 
       for (const {wagon: w, piece, span} of wagonPlacements(track)) {
-        if (piece.length < 2) continue;
+        if (piece.length < 2 || marks.departed?.has(w.id)) continue;
         const long = w.length_m > 25;
         const cls = ["m-car", long ? "long" : "", w.ok ? "" : "broken",
-          w.parked ? "" : "plan", w.blocked ? "blocked" : "",
+          w.parked ? "" : "plan", w.blocked ? "blocked" : "", marks.required?.has(w.id) ? "requires-move" : "",
           marks.picked === w.id ? "picked" : marks.moving === w.id ? "moving" : (marks.risk && marks.risk.has(w.id) ? "risk" : "")].join(" ");
         const group = add(cars, "g", cls);
         group.dataset.wagon = w.id;
+        group.dataset.wagonTrack = track.id;
         wagonGroups.set(w.id, group);
-        drawWagonBody(group, span, long && span > 9);
+        drawWagonBody(group, span);
         if (5 / unit >= 7) {             // номер пишем, только когда его можно прочитать
-          add(group, "text", "m-car-text", {x: long ? -span * .2 : 0, y: 1.3})
+          add(group, "text", "m-car-text", {x: 0, y: 1.3})
             .textContent = w.id.replace("Т-", "");
         }
         const pose = wagonMotion.get(w.id) ?? wagonPose(piece, span);
@@ -191,7 +221,7 @@ window.DepotMap = function (svg, source, handlers) {
     }
 
     // Названия путей - ближе к въездному концу. Каждому берётся первое место, не занятое другими.
-    const size = Math.max(6.5, Math.min(12 * unit, 9));
+    const size = 6.5;
     const taken = [];
     for (const track of state.tracks) {
       const points = fromExit(track.id), length = total(points);
@@ -212,9 +242,12 @@ window.DepotMap = function (svg, source, handlers) {
     }
 
     const [gx, gy] = geo.gate;
-    add(tags, "circle", "m-gate", {cx: gx, cy: gy, r: Math.max(4, 6 * unit)});
-    add(tags, "text", "m-gate-text", {x: gx + 10 * unit, y: gy - 8 * unit, "font-size": 13 * unit,
-      "stroke-width": 3.5 * unit}).textContent = "Выезд";
+    add(tags, "circle", "m-gate", {cx: gx, cy: gy, r: 3.3});
+    add(tags, "text", "m-gate-text", {x: gx + 7, y: gy - 5, "font-size": 8.5,
+      "stroke-width": 2.2}).textContent = "Выезд";
+    const queue = add(svg, "g");
+    drawQueueTag(queue, marks.next, "Следующий", -1, unit);
+    drawQueueTag(queue, marks.waiting, "Готовится", 1, unit);
     highlight(highlighted);
   }
 
@@ -240,8 +273,6 @@ window.DepotMap = function (svg, source, handlers) {
     const entry = move.to_side === "head" ? slice(target.points, 0, target.center)
       : slice(target.points, target.center, total(target.points)).reverse();
     const route = [exit, ...move.trail.map(projectLine), entry].flat();
-    const length = total(route);
-    if (!length) return Promise.resolve();
     const shifts = [];
     for (const id of [move.from, move.to]) {
       const current = state.tracks.find(track => track.id === id);
@@ -254,8 +285,27 @@ window.DepotMap = function (svg, source, handlers) {
         }
       }
     }
-    const duration = Math.max(1550, Math.min(3900, 1150 + length * 3.5));
-    const startPose = wagonPose(origin.piece, origin.span), targetPose = wagonPose(target.piece, target.span);
+    const duration = Math.max(1550, Math.min(3900, 1150 + total(route) * 3.5));
+    return animateRoute(move.wagon, route, wagonPose(origin.piece, origin.span), duration,
+                        wagonPose(target.piece, target.span), shifts);
+  }
+
+  function animateDeparture(departure) {
+    const track = state.tracks.find(track => track.id === departure.track);
+    if (!track || reducedMotion.matches) return Promise.resolve();
+    const origin = wagonPlacements(track).find(({wagon}) => wagon.id === departure.wagon);
+    if (!origin?.span) return Promise.resolve();
+    const exit = slice(origin.points, 0, origin.center).reverse();
+    const route = [exit, ...departure.trail.map(projectLine)].flat();
+    const outbound = outboundTracks.find(points => dist(points[0], route.at(-1)) < .5);
+    if (outbound) route.push(...outbound.slice(1));
+    const duration = Math.max(750, Math.min(1550, total(route) * 2.5));
+    return animateRoute(departure.wagon, route, wagonPose(origin.piece, origin.span), duration);
+  }
+
+  function animateRoute(wagon, route, startPose, duration, targetPose, shifts = []) {
+    const length = total(route);
+    if (!length) return Promise.resolve();
     let angle = startPose.angle;
     const started = performance.now();
     const ease = progress => progress ** 2 * (3 - 2 * progress);
@@ -263,9 +313,17 @@ window.DepotMap = function (svg, source, handlers) {
       wagonMotion.set(id, pose);
       const group = wagonGroups.get(id);
       if (group) positionWagon(group, pose.point, pose.angle);
+      queueTags.get(id)?.setAttribute("transform", `translate(${pose.point[0]} ${pose.point[1]})`);
     }
 
     return new Promise(resolve => {
+      let frame;
+      finishMotion = () => {
+        cancelAnimationFrame(frame);
+        wagonMotion.clear();
+        finishMotion = null;
+        resolve();
+      };
       function advance(now) {
         const progress = Math.min(1, (now - started) / duration);
         const distance = length * ease(progress);
@@ -280,14 +338,11 @@ window.DepotMap = function (svg, source, handlers) {
           const piece = slice(place.points, center - place.span / 2, center + place.span / 2);
           render(place.wagon.id, wagonPose(piece, total(piece)));
         }
-        render(move.wagon, progress === 1 ? targetPose : {point, angle});
-        if (progress < 1) requestAnimationFrame(advance);
-        else {
-          wagonMotion.clear();
-          resolve();
-        }
+        render(wagon, progress === 1 && targetPose ? targetPose : {point, angle});
+        if (progress < 1) frame = requestAnimationFrame(advance);
+        else finishMotion();
       }
-      requestAnimationFrame(advance);
+      frame = requestAnimationFrame(advance);
     });
   }
 
@@ -430,8 +485,11 @@ window.DepotMap = function (svg, source, handlers) {
       draw();
     },
     show(name) { stopZoom(); preset = name; box = fitPreset(name); draw(); },
+    preserveView() { preset = null; },
     highlight,
     animateMove,
+    animateDeparture,
+    finishMotion() { finishMotion?.(); },
     zoomIn() { animateZoom(0.8); },
     zoomOut() { animateZoom(1 / 0.8); },
     get preset() { return preset; },

@@ -25,6 +25,18 @@ class Actions(unittest.TestCase):
             rows = step["rows"]
         self.assertEqual(view["steps"][-1]["blocked"] if view["steps"] else view["start"]["blocked"], [])
         self.assertTrue(all(m["time"][0] != "0" and m["time"] < "9" for m in view["morning"]))
+        geo = server.geometry()
+        waiting = {track: list(wagons) for track, wagons in rows.items()}
+        for departure in view["morning"]:
+            self.assertTrue(departure["clean"])
+            track = departure["track"]
+            self.assertEqual(waiting[track].pop(0), departure["wagon"])
+            start = geo["tracks"][track][0 if geo["exit_end"][track] == "start" else -1]
+            trail = departure["trail"]
+            if trail:
+                self.assertEqual(trail[0][0], start)
+                self.assertTrue(all(a[-1] == b[0] for a, b in zip(trail, trail[1:])))
+
 
     def test_broken_and_shuffle(self):
         session = Session()

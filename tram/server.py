@@ -200,9 +200,15 @@ class Session:
         morning = []
         for dep in result["after"]["departures"]:
             run = runs[dep["run"]]
+            route = None
+            if dep["clean"]:
+                track = dep["track"]
+                table = d.routes(track, d.exit[track], 1, night.size(dep["wagon"]))
+                route = [turn(line) for line in d.trail(table, table["gate"][2])]
             morning.append({"time": clock(run["departure"]), "route": run["route"], "run": run["id"],
                             "wagon": dep["wagon"], "track": d.name(dep["track"]) if dep["track"] is not None else None,
-                            "clean": dep["clean"], "trapped": bool(dep.get("trapped"))})
+                            "clean": dep["clean"], "trapped": bool(dep.get("trapped")),
+                            "trail": route})
         steps, rows = [], self.rows
         for n, s in enumerate(result["steps"], 1):
             rows = night.apply(rows, s)
