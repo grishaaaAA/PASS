@@ -413,9 +413,29 @@
   .draft-warning svg { flex: none; color: var(--warning-text); }
   #draftError { margin: 0; }
   #calcCurrent { justify-self: start; }
+  /* Заставка: копия заставки рабочего места автобусов */
+  .splash { position: fixed; inset: 0; z-index: 5000; background: var(--bg); display: grid; place-content: center; justify-items: center; gap: 22px;
+    transition: opacity 360ms var(--easing-standard); }
+  .splash.is-done { opacity: 0; pointer-events: none; }
+  .splash__logo { height: 34px; }
+  .splash__bar { position: relative; width: 168px; height: 3px; border-radius: 3px; background: var(--surface-sunken); overflow: visible; }
+  .splash__bar i { position: absolute; top: 0; left: 0; height: 100%; width: 38%; border-radius: 3px; background: var(--accent);
+    box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 18px 2px color-mix(in srgb, var(--accent) 35%, transparent);
+    animation: splash-run 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate; }
+  @keyframes splash-run { from { transform: translateX(0); } to { transform: translateX(163%); } }
+  @keyframes start-rise { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: no-preference) {
+    body.is-entering .start-card { animation: start-rise var(--duration-slow) var(--easing-soft) both; }
+  }
+  @media (prefers-reduced-motion: reduce) { .splash__bar i { animation: none; width: 100%; } .splash { transition: none; } }
 </style>
 </head>
 <body>
+<!-- Заставка на время первой загрузки - как в рабочем месте автобусов (naryad/web/dispatcher/app/prep.css) -->
+<div class="splash" id="splash" aria-hidden="true">
+  <img class="splash__logo" src="ds/logo.svg" alt="">
+  <div class="splash__bar"><i></i></div>
+</div>
 <main>
   <section class="start-screen" id="startScreen">
     <div class="panel start-card">
@@ -1632,6 +1652,18 @@ function createMap(geo) {
     rightInset: () => sidebar.inert || mapPanel.clientWidth < 800 ? 0 : mapPanel.clientWidth - sidebar.offsetLeft + 12,
   });
 }
+
+// Заставка: короткая линия загрузки, пока приходят шрифты и схема депо; не меньше 500 мс, чтобы не мигала.
+(() => {
+  const started = Date.now();
+  const ready = Promise.all([document.fonts?.ready, fetch("/geometry").catch(() => null)]);
+  ready.finally(() => setTimeout(() => {
+    const splash = $("splash");
+    document.body.classList.add("is-entering");
+    splash.classList.add("is-done");
+    setTimeout(() => splash.remove(), 400);
+  }, Math.max(0, 500 - (Date.now() - started))));
+})();
 </script>
 </body>
 </html>
