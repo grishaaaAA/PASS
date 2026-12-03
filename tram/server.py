@@ -273,7 +273,9 @@ def geometry() -> dict:
 
 
 PAGES = {"/": ("index.html", "text/html; charset=utf-8"),
-         "/map.js": ("map.js", "text/javascript; charset=utf-8")}
+         "/map.js": ("map.js", "text/javascript; charset=utf-8"),
+         "/media/koryagin-design.svg": ("media/koryagin-design.svg", "image/svg+xml"),
+         "/media/safarov-solutions.svg": ("media/safarov-solutions.svg", "image/svg+xml")}
 # Файлы дизайн-системы отдаются только по этому списку.
 PAGES.update({f"/ds/{name}": (f"ds/{name}", ctype) for name, ctype in (
     ("tokens.css", "text/css; charset=utf-8"), ("bundle.css", "text/css; charset=utf-8"),

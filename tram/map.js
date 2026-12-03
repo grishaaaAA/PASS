@@ -2,6 +2,7 @@
 "use strict";
 window.DepotMap = function (svg, source, handlers) {
   const trackSpacing = 1.28;
+  const travelSpeed = 450; // единиц схемы в секунду
   const project = ([x, y]) => [x, y * trackSpacing];
   const projectLine = points => points.map(project);
   // Два участка городской линии из выгрузки OSM, примыкающие к выезду парка № 8.
@@ -23,7 +24,7 @@ window.DepotMap = function (svg, source, handlers) {
   let highlighted = {};
   const NS = "http://www.w3.org/2000/svg";
   let state = null, marks = {}, box = null, preset = "depot", drag = null, dragged = false;
-  let zoomMotion = null, finishMotion = null;
+  let zoomMotion = null, finishMotion = null, gateIcon = null;
   let gestureRedraw = null, safariScale = null;
   const wagonMotion = new Map(), wagonGroups = new Map(), queueTags = new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -106,6 +107,7 @@ window.DepotMap = function (svg, source, handlers) {
     svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
     const scale = svg.clientWidth / box.w;
     if (!scale) return;
+    gateIcon?.setAttribute("transform", `scale(${1 / scale})`);
     for (const tag of queueTags.values()) tag.firstElementChild.setAttribute("transform", `scale(${1 / scale})`);
     handlers.positionExit((geo.gate[0] - box.x) * scale, (geo.gate[1] - box.y) * scale);
   }
@@ -171,6 +173,7 @@ window.DepotMap = function (svg, source, handlers) {
     svg.textContent = "";
     wagonGroups.clear();
     queueTags.clear();
+    gateIcon = null;
     updateViewBox();
     const unit = box.w / (svg.clientWidth || 800);       // метров в одном пикселе экрана
     const ground = add(svg, "g");
@@ -179,6 +182,13 @@ window.DepotMap = function (svg, source, handlers) {
     outboundTracks.forEach(points => line(ground, points, "m-outbound"));
 
     const rails = add(svg, "g"), arrows = add(svg, "g", "m-directions"), trail = add(svg, "g");
+    const gate = add(svg, "g", "m-gate-marker", {transform: `translate(${geo.gate.join(" ")})`, role: "button", tabindex: 0,
+      "aria-label": "Счётчик выездов у ворот депо", "aria-controls": "exitMonitor",
+      "aria-expanded": String(handlers.exitVisible()), "data-exit-marker": ""});
+    gateIcon = add(gate, "g", "", {transform: `scale(${unit})`});
+    add(gateIcon, "title").textContent = "Выезд из депо";
+    add(gateIcon, "rect", "", {x: -17, y: -17, width: 34, height: 34, rx: 9});
+    add(gateIcon, "path", "", {d: "M-11 9V-8h22V9M-7 9V-3l7 3v9m7 0V-3L0 0M-11-8v-2m22 2v-2"});
     const cars = add(svg, "g"), tags = add(svg, "g");
     // Путь, которым едет вагон на текущем шаге перестановки.
     (marks.trail || []).forEach(p => line(trail, projectLine(p), "m-trail"));
@@ -241,10 +251,6 @@ window.DepotMap = function (svg, source, handlers) {
       add(tag, "text", "", {x: p[0], y: p[1] + size * 0.36, "font-size": size}).textContent = text;
     }
 
-    const [gx, gy] = geo.gate;
-    add(tags, "circle", "m-gate", {cx: gx, cy: gy, r: 3.3});
-    add(tags, "text", "m-gate-text", {x: gx + 7, y: gy - 5, "font-size": 8.5,
-      "stroke-width": 2.2}).textContent = "Выезд";
     const queue = add(svg, "g");
     drawQueueTag(queue, marks.next, "Следующий", -1, unit);
     drawQueueTag(queue, marks.waiting, "Готовится", 1, unit);
@@ -285,8 +291,7 @@ window.DepotMap = function (svg, source, handlers) {
         }
       }
     }
-    const duration = Math.max(1550, Math.min(3900, 1150 + total(route) * 3.5));
-    return animateRoute(move.wagon, route, wagonPose(origin.piece, origin.span), duration,
+    return animateRoute(move.wagon, route, wagonPose(origin.piece, origin.span),
                         wagonPose(target.piece, target.span), shifts);
   }
 
@@ -299,13 +304,13 @@ window.DepotMap = function (svg, source, handlers) {
     const route = [exit, ...departure.trail.map(projectLine)].flat();
     const outbound = outboundTracks.find(points => dist(points[0], route.at(-1)) < .5);
     if (outbound) route.push(...outbound.slice(1));
-    const duration = Math.max(750, Math.min(1550, total(route) * 2.5));
-    return animateRoute(departure.wagon, route, wagonPose(origin.piece, origin.span), duration);
+    return animateRoute(departure.wagon, route, wagonPose(origin.piece, origin.span));
   }
 
-  function animateRoute(wagon, route, startPose, duration, targetPose, shifts = []) {
+  function animateRoute(wagon, route, startPose, targetPose, shifts = []) {
     const length = total(route);
     if (!length) return Promise.resolve();
+    const duration = length / travelSpeed * 1000;
     let angle = startPose.angle;
     const started = performance.now();
     const ease = progress => progress ** 2 * (3 - 2 * progress);
@@ -326,7 +331,7 @@ window.DepotMap = function (svg, source, handlers) {
       };
       function advance(now) {
         const progress = Math.min(1, (now - started) / duration);
-        const distance = length * ease(progress);
+        const distance = length * progress;
         const point = slice(route, distance, distance)[0];
         const direction = slice(route, Math.max(0, distance - 2), Math.min(length, distance + 2));
         const turn = heading(direction[0], direction.at(-1));
@@ -465,9 +470,18 @@ window.DepotMap = function (svg, source, handlers) {
   svg.addEventListener("dblclick", () => { if (!box) return; stopZoom(); preset = "depot"; box = fitPreset("depot"); draw(); });
   svg.addEventListener("click", e => {
     if (dragged) { dragged = false; return; }
+    if (e.target.closest("[data-exit-marker]")) {
+      handlers.toggleExit();
+      return;
+    }
     const car = e.target.closest("[data-wagon]"), track = e.target.closest("[data-track]");
     if (car) handlers.wagon(car.dataset.wagon);
     else if (track) handlers.track(track.dataset.track);
+  });
+  svg.addEventListener("keydown", e => {
+    if (!e.target.closest("[data-exit-marker]") || !["Enter", " "].includes(e.key)) return;
+    e.preventDefault();
+    handlers.toggleExit();
   });
   new ResizeObserver(() => { if (box && svg.clientWidth && svg.clientHeight) {
     stopZoom();
@@ -487,6 +501,12 @@ window.DepotMap = function (svg, source, handlers) {
     show(name) { stopZoom(); preset = name; box = fitPreset(name); draw(); },
     preserveView() { preset = null; },
     highlight,
+    syncExitMonitor(focusGate) {
+      const gate = svg.querySelector("[data-exit-marker]");
+      gate?.setAttribute("aria-expanded", String(handlers.exitVisible()));
+      if (focusGate) gate?.focus({preventScroll: true});
+      if (box) updateViewBox();
+    },
     animateMove,
     animateDeparture,
     finishMotion() { finishMotion?.(); },

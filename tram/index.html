@@ -11,7 +11,7 @@
   /* Только токены дизайн-системы. Правила рабочего места (ds/README.md):
      градиент - только у главной кнопки, без полупрозрачных подложек. */
   *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: var(--text-body); }
+  body { min-height: 100dvh; display: flex; flex-direction: column; margin: 0; background: var(--bg); color: var(--ink); font: var(--text-body); }
   [hidden] { display: none !important; }
   .muted { color: var(--ink-muted); }
   .caption { font: var(--text-caption); }
@@ -48,8 +48,9 @@
   .bar__stat[data-state="blocked"] { border-color: color-mix(in srgb, var(--danger-fill) 35%, var(--surface));
     background: color-mix(in srgb, var(--danger-fill) 9%, var(--surface)); color: var(--danger-text); }
 
-  main { --bar-height: 60px; }
-  .start-screen { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
+  main { --bar-height: 60px; flex: 1; }
+  main:has(> .start-screen:not([hidden])) { display: flex; flex-direction: column; }
+  .start-screen { flex: 1; display: grid; place-items: center; padding: var(--space-4); }
   .start-screen .start-card { width: min(100%, 520px); text-align: center; padding: clamp(28px, 6vw, 48px); margin: 0; }
   .start-card img { display: block; width: min(152px, 100%); margin: 0 auto var(--space-6); }
   .start-card h1 { font: var(--text-heading-2); font-size: clamp(26px, 5vw, 32px); line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
@@ -158,9 +159,11 @@
       transition: stroke 180ms ease, stroke-width 180ms ease, fill 180ms ease, opacity 180ms ease;
     }
   }
-  #map .m-gate-text { fill: var(--ink-muted); stroke: var(--surface); paint-order: stroke; font-family: var(--font-sans); font-weight: 500; pointer-events: none; }
-  #map .m-gate-text { fill: var(--ink); font-weight: 700; }
-  #map .m-gate { fill: var(--warning-fill); stroke: var(--surface); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  #map .m-gate-marker { cursor: pointer; }
+  #map .m-gate-marker:hover rect, #map .m-gate-marker:focus-visible rect { stroke: var(--accent-deep); }
+  #map .m-gate-marker rect { fill: var(--surface); stroke: var(--border-strong); }
+  #map .m-gate-marker path { fill: none; stroke: var(--ink); stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
 
   #mapPanel { overflow: clip; --move-yellow: #f5ca45; --plan-top: var(--space-4); --plan-right: var(--space-5); --plan-width: 360px; --map-icon-size: 40px;
     --panel-duration: var(--duration-slow); --map-controls-x: calc(0px - var(--plan-width) - var(--plan-right)); }
@@ -196,27 +199,30 @@
     #mapPanel { --map-controls-x: 0px; --plan-right: 60px; }
     #planPanel { width: min(var(--plan-width), calc(100% - var(--plan-right) - var(--space-3))); }
   }
-  #inspect { position: absolute; z-index: 1; left: var(--space-3); bottom: 60px; width: min(360px, calc(100% - 24px));
-    max-height: min(56%, calc(100% - 110px)); overflow: auto; overscroll-behavior: contain; margin: 0; }
-  @media (max-width: 600px) {
-    #inspect { bottom: 100px; }
-  }
+  #inspect { position: absolute; z-index: 1; left: var(--plan-top); bottom: var(--plan-top);
+    width: min(282px, calc(100% - 2 * var(--plan-top))); max-height: min(248px, var(--inspect-limit, 100%), calc(100% - 2 * var(--plan-top)));
+    padding: var(--space-3); overflow: auto; overscroll-behavior: contain; margin: 0; }
+  #inspect .card-head { align-items: center; margin-bottom: var(--space-2); }
+  #inspect .card-head h2 { margin: 0; font-size: 17px; }
+  #inspect .btn-close { width: 26px; height: 26px; font-size: 19px; }
+  #inspect p { margin: var(--space-2) 0 0; }
+  #inspect .facts { margin-top: 0; }
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
   .card-head h2 { margin-bottom: var(--space-2); }
   /* крестик по правилам рабочего места: простой, на белом, 32 px */
   .btn-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font: 400 22px/1 var(--font-sans); cursor: pointer; }
   .btn-close:hover { background: var(--surface-sunken); }
   .facts { margin: var(--space-2) 0 0; display: grid; gap: 4px; font: var(--text-caption); }
-  .wagon-facts { margin: 0; display: grid; gap: var(--space-2); }
-  .wagon-fact { display: grid; grid-template-columns: 32px 1fr; column-gap: var(--space-2); align-items: center;
-    background: var(--bg); border-radius: var(--radius-sm); padding: var(--space-2); }
+  .wagon-facts { margin: 0; display: grid; gap: 4px; }
+  .wagon-fact { display: grid; grid-template-columns: 24px 1fr; column-gap: var(--space-2); align-items: center;
+    background: var(--bg); border-radius: var(--radius-sm); padding: 5px var(--space-2); }
   .wagon-fact .symbol { grid-row: span 2; justify-self: center; color: var(--accent-text); }
   .wagon-fact dt { font: var(--text-caption); color: var(--ink-muted); }
   .wagon-fact dd { margin: 0; font: var(--text-label); }
   .wagon-alert { margin: var(--space-2) 0 0; }
   .wagon-warning { display: inline-flex; gap: var(--space-2); }
   .queue { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-  .queue button { width: 100%; display: flex; justify-content: space-between; gap: var(--space-2); padding: 6px 10px; border: 1px solid var(--border);
+  .queue button { width: 100%; display: flex; justify-content: space-between; gap: var(--space-2); padding: 4px 8px; border: 1px solid var(--border);
     border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
   .queue button:hover { border-color: var(--accent-deep); }
   .queue button.is-blocked { border-color: var(--danger-fill); color: var(--danger-text); }
@@ -234,9 +240,10 @@
   #map .m-queue-tag path { fill: none; stroke: var(--queue-color); stroke-width: 1.5; }
   #map .m-queue-tag rect { fill: var(--queue-color); stroke: var(--surface); }
   #map .m-queue-tag text { fill: #fff; text-anchor: middle; font: 600 11px var(--font-sans); }
-  .exit-monitor { position: absolute; z-index: 1; top: 0; left: 0; width: min(212px, calc(100% - 24px));
-    padding: var(--space-3); margin: 0; pointer-events: none; }
+  .exit-monitor { position: absolute; z-index: 1; top: 0; left: 0; width: min(244px, calc(100% - 24px));
+    padding: var(--space-3); margin: 0; }
   .exit-count { display: flex; justify-content: space-between; gap: var(--space-2); align-items: baseline; font: var(--text-label); }
+  .exit-count .btn-close { width: 24px; height: 24px; font-size: 19px; }
   .exit-count strong { color: var(--accent-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .exit-history-title { margin: var(--space-2) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border);
     font: var(--text-caption); color: var(--ink-muted); }
@@ -244,7 +251,22 @@
   #exitHistory:empty { margin: 0; }
   #exitHistory li { display: flex; align-items: baseline; gap: var(--space-2); }
   #exitHistory time { min-width: 36px; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
-  .emulation-actions { margin-top: var(--space-2); display: grid; justify-items: start; gap: 4px; flex: none; }
+  .emulation-actions { margin-top: var(--space-2); display: grid; justify-items: start; gap: 4px; flex: none;
+    container-type: inline-size; }
+  .emulation-buttons { display: flex; align-items: stretch; gap: var(--space-2); }
+  #skipPlayback svg { flex: none; }
+  @container (max-width: 290px) {
+    #skipPlayback span { display: none; }
+    #skipPlayback { padding-inline: var(--space-2); }
+  }
+  .project-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--border); background: var(--surface); }
+  .project-footer p { margin: 0; color: var(--ink-muted); font: var(--text-caption); }
+  .project-footer__links { display: flex; align-items: center; gap: var(--space-4); }
+  .project-footer a { display: inline-flex; align-items: center; border-radius: 4px; min-height: 32px; }
+  .project-footer img { display: block; width: auto; height: 23px; }
+  .project-footer a:hover img { opacity: .7; }
   #emulationStatus:empty { display: none; }
   #outList li[aria-current="true"] { box-shadow: inset 3px 0 var(--warning-fill); }
   #outList li[data-departed] { color: var(--success-text); }
@@ -322,11 +344,10 @@
   .grid { width: 100%; border-collapse: collapse; font: var(--text-caption); }
   .grid th { text-align: left; font-weight: 500; color: var(--ink-muted); padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   .grid td { padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  .arrival-grid { max-height: min(440px, 65vh); overflow: auto; }
-  .arrival-grid th { position: sticky; top: 0; background: var(--surface); }
+  #previewDialog .arrival-grid { max-height: min(440px, 65vh); overflow: auto; }
+  #previewDialog .arrival-grid th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
   .arrival-grid td { padding-block: 6px; white-space: nowrap; }
   .arrival-grid select.ad-input { min-height: 32px; width: 100%; }
-  .arrival-grid th { z-index: 1; }
   #previewDialog .grid td { border-bottom-color: transparent; padding-block: 4px; }
   #previewDialog tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg) 42%, var(--surface)); }
   .preview-field { font: inherit; color: var(--ink); background: transparent; border: 1px solid transparent;
@@ -416,7 +437,7 @@
   </header>
   <div class="map-screen" id="mapScreen" hidden>
     <section id="mapPanel" aria-label="Депо">
-      <svg id="map" role="img" aria-label="Схема путей трамвайного парка № 8 с вагонами"></svg>
+      <svg id="map" role="group" aria-label="Схема путей трамвайного парка № 8 с вагонами"></svg>
       <div class="map-tools" role="group" aria-label="Управление картой">
         <details class="map-help">
           <summary class="map-icon" aria-label="Условные обозначения" title="Условные обозначения"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
@@ -443,8 +464,11 @@
         <button class="map-icon" type="button" id="zoomOut" aria-label="Отдалить" title="Отдалить"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       </div>
       <section class="panel exit-monitor" id="exitMonitor" aria-label="Утренние выезды у ворот" hidden>
-        <div class="exit-count"><span>Выехало трамваев</span><strong id="exitCount"></strong></div>
-        <h3 class="exit-history-title">История</h3>
+        <div class="exit-count">
+          <span>Выехало трамваев</span><strong id="exitCount"></strong>
+          <button type="button" class="btn-close" id="hideExitMonitor" aria-label="Скрыть счётчик выездов">×</button>
+        </div>
+        <h3 class="exit-history-title">Последние выезды</h3>
         <p id="exitEmpty" class="caption muted">Пока выездов нет</p>
         <ol id="exitHistory" aria-label="Последние выезды"></ol>
       </section>
@@ -478,7 +502,6 @@
               <ol class="plan-list" id="stepList" tabindex="0" aria-label="Список перестановок"></ol>
               <div class="move-actions" id="moveActions" hidden>
                 <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runMove">В работу</button>
-                <button class="ad-btn ad-btn--sm" type="button" id="skipMoves" hidden>Ускорить</button>
                 <p class="caption muted" id="moveHint" role="status"></p>
               </div>
             </div>
@@ -489,7 +512,16 @@
             <div class="caption muted" id="outNote"></div>
             <ol class="out-list" id="outList" tabindex="0" aria-label="Очередь выхода"></ol>
             <div class="emulation-actions">
-              <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runEmulation">Запустить эмуляцию</button>
+              <div class="emulation-buttons">
+                <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runEmulation">Запустить эмуляцию</button>
+                <button class="ad-btn ad-btn--sm btn-plain" type="button" id="skipPlayback" aria-label="Ускорить"
+                        title="Ускорить" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M3 5.5v13L12 12 3 5.5Zm9 0v13L21 12l-9-6.5Z"/>
+                  </svg>
+                  <span>Ускорить</span>
+                </button>
+              </div>
               <p class="caption muted" id="emulationStatus" role="status"></p>
             </div>
           </section>
@@ -532,6 +564,17 @@
     </button>
   </section>
 </main>
+<footer class="project-footer">
+  <p>© 2026 AUTODISP</p>
+  <div class="project-footer__links">
+    <a href="https://koryagindesign.com/" target="_blank" rel="noopener">
+      <img src="/media/koryagin-design.svg" alt="КОРЯГИН ДИЗАЙН">
+    </a>
+    <a href="https://safarovsolutions.com/" target="_blank" rel="noopener">
+      <img src="/media/safarov-solutions.svg" alt="Safarov Solutions">
+    </a>
+  </div>
+</footer>
 <dialog id="calcDialog" aria-labelledby="calcTitle">
   <div class="card-head">
     <h2 id="calcTitle">Расчёт перестановок</h2>
@@ -632,7 +675,13 @@ async function work(text, job){
 }
 function lock(){
   ["calcCurrent", "headerArrange", "headerClose"].forEach(id => $(id).disabled = busy || !plan);
-  $("runEmulation").disabled = busy || !plan || Boolean(draftRows) || !plan.morning.some(m => Array.isArray(m.trail));
+  const waitingForMoves = !!plan && !draftRows && step < plan.steps.length;
+  const start = $("runEmulation");
+  start.disabled = busy || !plan || Boolean(draftRows) || waitingForMoves;
+  start.title = waitingForMoves ? "Сначала выполните все перестановки" : "";
+  const status = $("emulationStatus");
+  if (waitingForMoves) status.textContent = start.title;
+  else if (status.textContent === "Сначала выполните все перестановки") status.textContent = "";
   $("runMove").disabled = busy || !plan || Boolean(draftRows) || step === plan.steps.length;
   document.querySelectorAll("#stepList button, #grid button, #arrivals select, #startArrange, #calcGenerate, #previewDialog button, #previewArrivals input, #previewArrivals select")
     .forEach(control => control.disabled = busy);
@@ -661,9 +710,11 @@ function load(next){
   const firstView = !planReady;
   resetEmulation();
   plan = next; planReady = true; step = 0; previewStep = 0;
+  $("exitMonitor").hidden = false;
   $("startScreen").hidden = true;
   $("headerBar").hidden = $("mapScreen").hidden = false;
   draftRows = null;
+  updateExitMonitor();
   if (selected?.type === "wagon" && !Object.values(plan.start.rows).some(row => row.includes(selected.id))) selected = null;
   $("draftError").textContent = "";
   drawSummary(); drawSteps(); drawMorning(); drawGrid(plan.start.rows); drawArrivals(); refresh();
@@ -713,8 +764,6 @@ async function runMoves() {
   const moves = plan.steps.slice(step);
   if (!moves.length) return;
   $("runMove").textContent = "Перестановки выполняются…";
-  $("skipMoves").hidden = false;
-  skipRequested = false;
   map.preserveView();
   try {
     for (const [index, move] of moves.entries()) {
@@ -729,21 +778,31 @@ async function runMoves() {
     playback = null;
     previewStep = 0;
     $("runMove").textContent = "В работу";
-    $("skipMoves").hidden = true;
     $("moveHint").textContent = "";
     refresh();
   }
 }
 
-$("runMove").addEventListener("click", () => work("", runMoves));
-$("skipMoves").addEventListener("click", () => {
+async function withPlayback(play) {
+  const skip = $("skipPlayback");
+  skipRequested = false;
+  skip.disabled = false;
+  try {
+    await play();
+  } finally {
+    skip.disabled = true;
+  }
+}
+
+$("runMove").addEventListener("click", () => work("", () => withPlayback(runMoves)));
+$("skipPlayback").addEventListener("click", () => {
   skipRequested = true;
+  $("skipPlayback").disabled = true;
   map.finishMotion();
 });
 
 function resetEmulation() {
   emulation = null;
-  $("exitMonitor").hidden = true;
   $("runEmulation").textContent = "Запустить эмуляцию";
   $("emulationStatus").textContent = "";
   $("outList").querySelectorAll('[data-departed], [aria-current]').forEach(row => {
@@ -753,9 +812,11 @@ function resetEmulation() {
 }
 
 function updateExitMonitor() {
-  $("exitCount").textContent = emulation.departed.size + " / " + plan.morning.length;
-  $("exitEmpty").hidden = Boolean(emulation.history.length);
-  $("exitHistory").replaceChildren(...emulation.history.map(departure => {
+  const history = emulation?.history ?? [];
+  const count = emulation?.departed.size ?? 0;
+  $("exitCount").textContent = draftRows ? String(count) : count + " / " + plan.morning.length;
+  $("exitEmpty").hidden = Boolean(history.length);
+  $("exitHistory").replaceChildren(...history.map(departure => {
     const time = el("time", "", departure.time);
     time.dateTime = departure.time.padStart(5, "0");
     const item = el("li");
@@ -768,57 +829,68 @@ function markDepartureRow(departure) {
   const list = $("outList");
   const row = list.children[departure.index];
   row.setAttribute("aria-current", "true");
-  if ($("planPanel").inert) return row;
+  if ($("planPanel").inert) return;
   const viewport = list.getBoundingClientRect();
   const bounds = row.getBoundingClientRect();
   if (bounds.top < viewport.top) list.scrollTop += bounds.top - viewport.top;
   else if (bounds.bottom > viewport.bottom) list.scrollTop += bounds.bottom - viewport.bottom;
-  return row;
 }
 
-$("runEmulation").addEventListener("click", () => work("", async () => {
-  if (!plan || draftRows) return;
-  resetEmulation();
-  if (step < plan.steps.length) {
-    $("emulationStatus").textContent = "Сначала выполняются перестановки";
-    await runMoves();
+function completeDeparture(departure) {
+  emulation.departed.add(departure.wagon);
+  emulation.history = [departure, ...emulation.history].slice(0, 3);
+  const row = $("outList").children[departure.index];
+  row.removeAttribute("aria-current");
+  row.setAttribute("data-departed", "");
+}
+
+async function runEmulation() {
+  const status = $("emulationStatus");
+  if (!plan || draftRows || step < plan.steps.length) return;
+  if (plan.morning.some(departure => !Object.hasOwn(departure, "trail"))) {
+    status.textContent = "На этом сервере нет маршрутов выезда. Откройте обновлённый AUTODISP.";
+    return;
   }
-  previewStep = 0;
-  const remaining = structuredClone(view().rows);
-  const departures = plan.morning.flatMap((departure, index) => {
-    const row = remaining[departure.track];
-    if (!Array.isArray(departure.trail) || row?.[0] !== departure.wagon) return [];
-    row.shift();
-    return [{...departure, index}];
-  });
-  emulation = {departed: new Set(), history: []};
-  $("exitMonitor").hidden = false;
+  resetEmulation();
   $("runEmulation").textContent = "Эмуляция идёт…";
-  $("emulationStatus").textContent = "";
-  updateExitMonitor();
-  map.preserveView();
   try {
+    previewStep = 0;
+    const remaining = structuredClone(view().rows);
+    const departures = plan.morning.flatMap((departure, index) => {
+      const row = remaining[departure.track];
+      if (!Array.isArray(departure.trail) || row?.[0] !== departure.wagon) return [];
+      row.shift();
+      return [{...departure, index}];
+    });
+    emulation = {departed: new Set(), history: []};
+    status.textContent = "";
+    updateExitMonitor();
+    map.preserveView();
     for (const [index, departure] of departures.entries()) {
-      const row = markDepartureRow(departure);
-      markPlayback(departure, departures.slice(index + 1), departure.trail);
-      await map.animateDeparture(departure);
-      emulation.departed.add(departure.wagon);
-      emulation.history = [departure, ...emulation.history].slice(0, 3);
-      row.removeAttribute("aria-current");
-      row.setAttribute("data-departed", "");
-      updateExitMonitor();
+      if (!skipRequested) {
+        markDepartureRow(departure);
+        markPlayback(departure, departures.slice(index + 1), departure.trail);
+        await map.animateDeparture(departure);
+      }
+      completeDeparture(departure);
+      if (!skipRequested) updateExitMonitor();
     }
+    updateExitMonitor();
+    const skipped = plan.morning.length - emulation.departed.size;
+    status.textContent = skipped
+      ? "Эмуляция завершена. Выездов не выполнено: " + skipped
+      : "Все выезды выполнены";
+  } catch (error) {
+    status.textContent = "Не удалось завершить эмуляцию. " + pretty(error.message);
   } finally {
     playback = null;
     $("outList").querySelector('[aria-current]')?.removeAttribute("aria-current");
-    $("runEmulation").textContent = "Повторить эмуляцию";
-    const skipped = plan.morning.length - emulation.departed.size;
-    $("emulationStatus").textContent = skipped
-      ? "Эмуляция завершена. Выездов не выполнено: " + skipped
-      : "Все выезды выполнены";
+    $("runEmulation").textContent = emulation ? "Повторить эмуляцию" : "Запустить эмуляцию";
     refresh();
   }
-}));
+}
+
+$("runEmulation").addEventListener("click", () => work("", () => withPlayback(runEmulation)));
 
 /* ---------- правая колонка */
 
@@ -985,16 +1057,18 @@ function drawCard(tracks){
   const card = $("inspect"); card.textContent = "";
   card.hidden = !selected;
   if (!selected) return;
+  const stillParked = wagon => !emulation?.departed.has(wagon.id);
   if (selected.type === "track"){
     const track = tracks.find(t => t.id === selected.id);
+    const wagons = track.wagons.filter(stillParked);
     cardHead(card, "Путь " + track.id);
     const facts = el("div","facts");
-    facts.append(el("div","", (track.covered ? "Под крышей" : "Открытый") + ", " + Math.round(track.length_m) + " м, вагонов: " + track.wagons.length));
+    facts.append(el("div","", (track.covered ? "Под крышей" : "Открытый") + ", " + Math.round(track.length_m) + " м, вагонов: " + wagons.length));
     card.append(facts);
-    if (!track.wagons.length){ card.append(el("p","caption muted","Путь пустой.")); return; }
-    card.append(el("p","caption muted","Очередь на выезд, первый выезжает первым:"));
+    if (!wagons.length){ card.append(el("p","caption muted","Путь пустой.")); return; }
+    card.append(el("p","caption muted","Очередь на выезд"));
     const queue = el("ol","queue");
-    track.wagons.forEach((w, i) => {
+    wagons.forEach((w, i) => {
       const li = el("li"), b = el("button", w.blocked ? "is-blocked" : ""); b.type = "button";
       b.append(el("span","", (i + 1) + ". " + w.id), el("span","", !w.ok ? "неисправен" : draftRows ? "без расчёта" : w.departure ? "выезд " + w.departure : "резерв"));
       b.addEventListener("click", () => select("wagon", w.id));
@@ -1005,7 +1079,8 @@ function drawCard(tracks){
   }
   const id = selected.id, info = plan.wagons[id];
   const track = tracks.find(t => t.wagons.some(w => w.id === id));
-  const index = track.wagons.findIndex(w => w.id === id), w = track.wagons[index];
+  const wagons = track.wagons.filter(stillParked);
+  const index = wagons.findIndex(w => w.id === id), w = wagons[index];
   cardHead(card, "Вагон " + id);
   const facts = el("dl","wagon-facts");
   const morning = !info.ok ? "Не выезжает" : draftRows ? "Требуется расчёт"
@@ -1279,6 +1354,7 @@ function setDraft(rows) {
   const changed = plan.tracks.some(({id}) => (rows[id] || []).join(",") !== (start[id] || []).join(","));
   resetEmulation();
   draftRows = changed ? rows : null;
+  updateExitMonitor();
   previewStep = 0;
   $("draftError").textContent = "";
   drawGrid(gridRows());
@@ -1457,6 +1533,13 @@ document.addEventListener("keydown", e => {
   else if (selected) select(null);
 });
 
+function toggleExitMonitor() {
+  const panel = $("exitMonitor");
+  panel.hidden = !panel.hidden;
+  map?.syncExitMonitor(panel.hidden);
+}
+$("hideExitMonitor").addEventListener("click", toggleExitMonitor);
+
 const headerBar = $("headerBar");
 new ResizeObserver(() => headerBar.parentElement.style.setProperty("--bar-height", headerBar.offsetHeight + "px")).observe(headerBar);
 
@@ -1465,13 +1548,28 @@ function createMap(geo) {
   const sidebar = $("planPanel");
   map = DepotMap($("map"), geo, {
     name: pretty,
+    toggleExit: toggleExitMonitor,
+    exitVisible: () => !$("exitMonitor").hidden,
     positionExit: (x, y) => {
       const monitor = $("exitMonitor");
+      const inspect = $("inspect");
+      if (monitor.hidden || inspect.hidden) inspect.style.removeProperty("--inspect-limit");
       if (monitor.hidden) return;
       const sidebarWidth = !sidebar.inert && mapPanel.clientWidth >= 800 ? mapPanel.clientWidth - sidebar.offsetLeft : 0;
       const right = mapPanel.clientWidth - sidebarWidth;
-      const left = Math.max(12, Math.min(x + 24, right - monitor.offsetWidth - 12));
-      const top = Math.max(12, Math.min(y + 12, mapPanel.clientHeight - monitor.offsetHeight - 12));
+      const width = Math.max(176, Math.min(244, x - 30, right - 24));
+      monitor.style.width = `${width}px`;
+      const left = Math.max(12, Math.min(x - width - 18, right - width - 12));
+      const height = mapPanel.clientHeight, cardHeight = monitor.offsetHeight;
+      let top = Math.max(12, Math.min(y + 20, height - cardHeight - 12));
+      if (!inspect.hidden && left < inspect.offsetLeft + inspect.offsetWidth && left + width > inspect.offsetLeft) {
+        const inset = inspect.offsetLeft;
+        const minimum = Math.min(140, inspect.scrollHeight, Math.max(0, height - cardHeight - 2 * inset - 8));
+        top = Math.max(12, Math.min(top, height - cardHeight - inset - minimum - 8));
+        inspect.style.setProperty("--inspect-limit", `${Math.max(minimum, height - top - cardHeight - inset - 8)}px`);
+      } else {
+        inspect.style.removeProperty("--inspect-limit");
+      }
       monitor.style.transform = `translate(${left}px, ${top}px)`;
     },
     track: id => select("track", id),
