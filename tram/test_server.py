@@ -39,10 +39,19 @@ class Actions(unittest.TestCase):
             session.toggle(original)
         with self.assertRaises(Refused):
             session.toggle("нет такого")
-        first = session.view()["start"]["rows"]
+        initial = session.view()
+        first = initial["start"]["rows"]
         session.shuffle()
-        self.assertTrue(session.view()["shuffled"])
-        self.assertNotEqual(session.view()["start"]["rows"], first)
+        shuffled = session.view()
+        self.assertTrue(shuffled["shuffled"])
+        self.assertNotEqual(shuffled["start"]["rows"], first)
+        self.assertNotEqual(shuffled["arrivals"], initial["arrivals"])
+        self.assertEqual([item["time"] for item in shuffled["arrivals"]],
+                         sorted(session.data["arrivals"].values()))
+        arrival_index = {item["wagon"]: index for index, item in enumerate(shuffled["arrivals"])}
+        self.assertEqual(set(arrival_index), set(shuffled["wagons"]))
+        for wagons in shuffled["start"]["rows"].values():
+            self.assertEqual(wagons, sorted(wagons, key=arrival_index.__getitem__))
         session.reset()
         self.assertEqual(session.view()["start"]["rows"], first)
 
@@ -74,6 +83,22 @@ class Http(unittest.TestCase):
         for path in ("/server.py", "/../server.py", "/ds/../server.py", "/" + quote("граф.json")):
             self.assertEqual(self.request(path)[0], 404, path)
 
+    def test_shuffle_preview_keeps_current_plan_until_accepted(self):
+        headers = {"Content-Type": "application/json"}
+        initial = json.loads(self.request("/api/plan")[1])
+        status, body = self.request("/api/shuffle/preview", b"{}", headers)
+        self.assertEqual(status, 200)
+        preview = json.loads(body)
+        self.assertEqual(json.loads(self.request("/api/plan")[1]), initial)
+        source = json.dumps({"source": preview["source"]}).encode()
+        try:
+            status, body = self.request("/api/shuffle", source, headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body), preview["plan"])
+            self.assertEqual(self.request("/api/shuffle", source, headers)[0], 409)
+        finally:
+            self.request("/api/reset", b"{}", headers)
+
     def test_design_system_files_are_served(self):
         page = self.request("/")[1].decode("utf-8")
         for name in ("ds/tokens.css", "ds/bundle.css", "ds/bundle.js", "ds/logo.svg", "ds/mark.svg"):
@@ -93,8 +118,10 @@ class Http(unittest.TestCase):
         ids = {t["id"] for t in plan["tracks"]}
         self.assertEqual(set(geo["tracks"]), ids)
         self.assertEqual(set(geo["exit_end"]), ids)
-        for key in ("streets", "buildings", "labels", "line", "gate", "area", "background"):
+        for key in ("gate", "bounds", "background"):
             self.assertTrue(geo[key], key)
+        self.assertNotIn("streets", geo)
+        self.assertNotIn("buildings", geo)
 
     def test_post_needs_json_type_and_local_host(self):
         self.assertEqual(self.request("/api/reset", b"{}")[0], 403)

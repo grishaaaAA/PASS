@@ -1,8 +1,23 @@
-/* Карта депо: улицы, здания, пути и вагоны. Клики по путям и вагонам, приближение и сдвиг. */
+/* Схема депо: пути, стрелки и вагоны. Клики по путям и вагонам, приближение и сдвиг. */
 "use strict";
-window.DepotMap = function (svg, geo, handlers) {
+window.DepotMap = function (svg, source, handlers) {
+  const trackSpacing = 1.28;
+  const project = ([x, y]) => [x, y * trackSpacing];
+  const projectLine = points => points.map(project);
+  const geo = {
+    ...source,
+    tracks: Object.fromEntries(Object.entries(source.tracks).map(([id, points]) => [id, projectLine(points)])),
+    background: source.background.map(projectLine),
+    gate: project(source.gate),
+    bounds: {...source.bounds, y: source.bounds.y * trackSpacing, h: source.bounds.h * trackSpacing},
+  };
+  let highlighted = {};
   const NS = "http://www.w3.org/2000/svg";
-  let state = null, marks = {}, box = null, preset = "tracks", drag = null, dragged = false;
+  let state = null, marks = {}, box = null, preset = "depot", drag = null, dragged = false;
+  let zoomMotion = null;
+  let gestureRedraw = null, safariScale = null;
+  let wagonMotion = null, movingGroup = null;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const add = (parent, tag, cls, attrs) => {
     const node = document.createElementNS(NS, tag);
@@ -42,47 +57,104 @@ window.DepotMap = function (svg, geo, handlers) {
     return {x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)};
   };
   const pad = (b, m) => ({x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m});
+  // Стоянки Ю и Зд и пути, где сейчас стоят вагоны.
+  const parked = () => Object.entries(geo.tracks)
+    .filter(([id]) => /^[ЮЗ]/.test(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
+    .flatMap(([, p]) => p);
   const PRESETS = {
     // Основные пути с вагонами и манёвр текущего шага.
-    tracks: () => pad(bounds(Object.entries(geo.tracks)
-      .filter(([id]) => /^[ЮЗ]/.test(id) || (state && state.tracks.some(t => t.id === id && t.wagons.length)))
-      .flatMap(([, p]) => p).concat((marks.trail || []).flat())), 12),
-    depot: () => ({x: -20, y: -20, w: geo.width + 40, h: geo.height + 40}),
-    streets: () => ({...geo.area}),
+    tracks: () => pad(bounds(parked().concat((marks.trail || []).flat().map(project))), 20),
+    depot: () => ({...geo.bounds}),
   };
 
-  /* Растягиваем рамку под пропорции окна, чтобы карта заполняла его без полей. */
-  function fit(b) {
-    const ratio = (svg.clientWidth || 800) / (svg.clientHeight || 500);
+  const overview = () => fit(geo.bounds, handlers.rightInset());
+  const home = () => fit(pad(bounds(parked()), 12), handlers.rightInset()).w;
+  const widest = () => overview().w * 5;
+  const narrowest = () => home() / 16;
+
+  function clamp(b) {
+    const a = geo.bounds;
+    const visibleWidth = b.w * (1 - handlers.rightInset() / (svg.clientWidth || 800));
+    const bound = (start, size, pos, span) => Math.min(Math.max(pos, start - span * .9), start + size - span * .1);
+    return {...b, x: bound(a.x, a.w, b.x, visibleWidth), y: bound(a.y, a.h, b.y, b.h)};
+  }
+
+  /* Подгоняем схему под видимую часть карты, затем добавляем область под меню. */
+  function fit(b, inset = 0) {
+    const width = svg.clientWidth || 800;
+    const visible = width - inset;
+    const ratio = visible / (svg.clientHeight || 500);
     const out = {...b};
     if (out.w / out.h < ratio) { const w = out.h * ratio; out.x -= (w - out.w) / 2; out.w = w; }
     else { const h = out.w / ratio; out.y -= (h - out.h) / 2; out.h = h; }
+    out.w *= width / visible;
     return out;
+  }
+
+  const fitPreset = name => fit(PRESETS[name](), handlers.rightInset());
+
+  function updateViewBox() {
+    svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
+  }
+
+  function wagonPlacements(track, wagons = track.wagons) {
+    const points = fromExit(track.id), length = total(points);
+    const scale = length / total(source.tracks[track.id]);
+    let offset = Math.max(0, (length - track.length_m * scale) / 2);
+    return wagons.map(wagon => {
+      const start = offset + 0.5;
+      const piece = slice(points, start, offset + wagon.length_m * scale - 0.5);
+      offset += (wagon.length_m + state.gap_m) * scale;
+      const span = total(piece), center = start + span / 2;
+      return {wagon, points, piece, span, center};
+    });
+  }
+
+  function heading(from, to) {
+    return Math.atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI;
+  }
+
+  function positionWagon(group, point, angle) {
+    group.setAttribute("transform", `translate(${point[0]} ${point[1]}) rotate(${angle})`);
+    const label = group.querySelector(".m-car-text");
+    const turn = ((angle + 180) % 360 + 360) % 360 - 180;
+    if (label) label.setAttribute("transform", Math.abs(turn) > 90 ? `rotate(180 ${label.getAttribute("x")} 0)` : "");
+  }
+
+  function drawWagonBody(group, span, long) {
+    const half = span / 2;
+    const nose = Math.min(2.6, span * 0.2);
+    const shoulder = half - nose;
+    const upperJoint = long ? "H2 L.85, -1.6 H-.85 L-2,-2.6" : "";
+    const lowerJoint = long ? "H-2 L-.85,1.6 H.85 L2,2.6" : "";
+    const hull = `M${-shoulder},-2.6 L${-half},-1.18 V1.18 L${-shoulder},2.6
+      ${lowerJoint} H${shoulder} L${half},1.18 V-1.18 L${shoulder},-2.6 ${upperJoint} Z`;
+    add(group, "path", "m-car-halo", {d: hull});
+    add(group, "path", "m-car-edge", {d: hull});
+    add(group, "path", "m-car-body", {d: hull});
   }
 
   function draw() {
     if (!state || !box) return;
+    clearTimeout(gestureRedraw);
     svg.textContent = "";
-    svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`);
+    movingGroup = null;
+    updateViewBox();
     const unit = box.w / (svg.clientWidth || 800);       // метров в одном пикселе экрана
     const ground = add(svg, "g");
 
-    for (const points of geo.buildings) add(ground, "polygon", "m-house", {points: path(points)});
-    for (const kind of ["drive", "local", "main"]) {
-      const streets = geo.streets.filter(s => s.kind === kind);
-      streets.forEach(s => line(ground, s.points, "m-road-edge m-" + kind));
-      streets.forEach(s => line(ground, s.points, "m-road m-" + kind));
-    }
-    geo.line.forEach(p => line(ground, p, "m-line"));
     geo.background.forEach(p => line(ground, p, "m-bg"));
 
     const rails = add(svg, "g"), trail = add(svg, "g"), cars = add(svg, "g"), tags = add(svg, "g");
     // Путь, которым едет вагон на текущем шаге перестановки.
-    (marks.trail || []).forEach(p => line(trail, p, "m-trail"));
+    (marks.trail || []).forEach(p => line(trail, projectLine(p), "m-trail"));
     for (const track of state.tracks) {
       const points = fromExit(track.id), length = total(points);
       const hot = marks.hot === track.id, chosen = marks.track === track.id;
-      line(rails, points, "m-track" + (hot ? " hot" : "") + (chosen ? " chosen" : ""));
+      line(rails, points, "m-track-bed");
+      line(rails, points, "m-track-sleepers");
+      const rail = line(rails, points, "m-track" + (hot ? " hot" : "") + (chosen ? " chosen" : ""));
+      rail.dataset.trackVisual = track.id;
 
       // Широкая невидимая полоса: по тонкой линии трудно попасть.
       const hit = line(rails, points, "m-hit");
@@ -94,27 +166,25 @@ window.DepotMap = function (svg, geo, handlers) {
       const angle = Math.atan2(tip[1] - next[1], tip[0] - next[0]) * 180 / Math.PI;
       add(rails, "path", "m-arrow", {d: "M0,-3 L6,0 L0,3 Z", transform: `translate(${tip[0]},${tip[1]}) rotate(${angle})`});
 
-      let offset = Math.max(0, (length - track.length_m) / 2);
-      for (const w of track.wagons) {
-        const piece = slice(points, offset + 0.5, offset + w.length_m - 0.5);
-        offset += w.length_m + state.gap_m;
+      for (const {wagon: w, piece, span} of wagonPlacements(track)) {
         if (piece.length < 2) continue;
-        const cls = ["m-car", w.length_m > 25 ? "long" : "", w.run ? "" : "none", w.ok ? "" : "broken",
+        const long = w.length_m > 25;
+        const cls = ["m-car", long ? "long" : "", w.ok ? "" : "broken",
           w.parked ? "" : "plan", w.blocked ? "blocked" : "",
           marks.picked === w.id ? "picked" : marks.moving === w.id ? "moving" : (marks.risk && marks.risk.has(w.id) ? "risk" : "")].join(" ");
+        const point = slice(piece, span / 2, span / 2 + 0.1)[0];
+        const angle = heading(piece[0], piece.at(-1));
         const group = add(cars, "g", cls);
         group.dataset.wagon = w.id;
-        line(group, piece, "m-car-edge");
-        line(group, piece, "m-car-body");
-        const mid = slice(piece, total(piece) / 2, total(piece) / 2 + 0.1)[0];
-        let turn = Math.atan2(piece.at(-1)[1] - piece[0][1], piece.at(-1)[0] - piece[0][0]) * 180 / Math.PI;
-        if (turn > 90) turn -= 180;
-        if (turn < -90) turn += 180;
-        if (4.4 / unit >= 7) {           // номер пишем, только когда его можно прочитать
-          add(group, "text", "m-car-text", {x: mid[0], y: mid[1] + 1.6, transform: `rotate(${turn} ${mid[0]} ${mid[1]})`})
+        drawWagonBody(group, span, long && span > 9);
+        if (5 / unit >= 7) {             // номер пишем, только когда его можно прочитать
+          add(group, "text", "m-car-text", {x: long ? -span * .2 : 0, y: 1.3})
             .textContent = w.id.replace("Т-", "");
         }
-        add(group, "title").textContent = w.id + (!w.ok ? ", неисправен" : w.departure ? ", выезд в " + w.departure : ", в резерве");
+        if (w.id === marks.moving) movingGroup = group;
+        const pose = wagonMotion?.id === w.id ? wagonMotion : {point, angle};
+        positionWagon(group, pose.point, pose.angle);
+        add(group, "title").textContent = w.id + (!w.ok ? ", неисправен" : w.pending ? ", выезд ещё не рассчитан" : w.departure ? ", выезд в " + w.departure : ", в резерве");
       }
     }
 
@@ -134,26 +204,129 @@ window.DepotMap = function (svg, geo, handlers) {
       taken.push([p[0], p[1], width]);
       const tag = add(tags, "g", "m-tag" + (marks.hot === track.id ? " hot" : "") + (marks.track === track.id ? " chosen" : ""));
       tag.dataset.track = track.id;
+      tag.dataset.trackVisual = track.id;
       add(tag, "rect", "", {x: p[0] - width / 2, y: p[1] - height / 2, width, height, rx: size * 0.4});
       add(tag, "text", "", {x: p[0], y: p[1] + size * 0.36, "font-size": size}).textContent = text;
     }
 
-    for (const label of geo.labels) {
-      add(tags, "text", "m-street", {x: label.x, y: label.y + 4 * unit, "font-size": 12 * unit,
-        "stroke-width": 3.5 * unit, transform: `rotate(${label.angle} ${label.x} ${label.y})`}).textContent = label.name;
-    }
     const [gx, gy] = geo.gate;
     add(tags, "circle", "m-gate", {cx: gx, cy: gy, r: Math.max(4, 6 * unit)});
     add(tags, "text", "m-gate-text", {x: gx + 10 * unit, y: gy - 8 * unit, "font-size": 13 * unit,
-      "stroke-width": 3.5 * unit}).textContent = "Ворота: выезд на линию";
+      "stroke-width": 3.5 * unit}).textContent = "Выезд";
+    highlight(highlighted);
   }
 
-  function zoom(factor, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
-    const w = Math.max(70, Math.min(box.w * factor, fit(geo.area).w));
-    const k = w / box.w;
-    box = {x: cx - (cx - box.x) * k, y: cy - (cy - box.y) * k, w, h: box.h * k};
+  function highlight({track, wagon} = {}) {
+    highlighted = {track, wagon};
+    svg.querySelectorAll("[data-track-visual]").forEach(node => {
+      node.classList.toggle("is-highlighted", track === node.dataset.trackVisual);
+    });
+    svg.querySelectorAll("[data-wagon]").forEach(node => {
+      node.classList.toggle("is-highlighted", wagon === node.dataset.wagon);
+    });
+  }
+
+  function animateMove(move, destinationTracks) {
+    const source = state.tracks.find(track => track.id === move.from);
+    const destination = destinationTracks.find(track => track.id === move.to);
+    if (!source || !destination || reducedMotion.matches) return Promise.resolve();
+    const origin = wagonPlacements(source).find(({wagon}) => wagon.id === move.wagon);
+    const target = wagonPlacements(destination).find(({wagon}) => wagon.id === move.wagon);
+    if (!origin?.span || !target?.span) return Promise.resolve();
+    const exit = move.from_side === "head" ? slice(origin.points, 0, origin.center).reverse()
+      : slice(origin.points, origin.center, total(origin.points));
+    const entry = move.to_side === "head" ? slice(target.points, 0, target.center)
+      : slice(target.points, target.center, total(target.points)).reverse();
+    const route = [exit, ...move.trail.map(projectLine), entry].flat();
+    const length = total(route);
+    if (!length) return Promise.resolve();
+    stopZoom();
+    preset = "tracks";
+    box = fitPreset(preset);
+    const duration = Math.max(1700, Math.min(4400, 1300 + length * 4));
+    const started = performance.now();
+    wagonMotion = {id: move.wagon, point: route[0], angle: heading(origin.piece[0], origin.piece.at(-1))};
+    draw();
+
+    return new Promise(resolve => {
+      function advance(now) {
+        const progress = Math.min(1, (now - started) / duration);
+        const distance = length * progress ** 2 * (3 - 2 * progress);
+        const point = slice(route, distance, distance)[0];
+        const direction = slice(route, Math.max(0, distance - 2), Math.min(length, distance + 2));
+        const turn = heading(direction[0], direction.at(-1));
+        const difference = ((turn - wagonMotion.angle + 270) % 180 + 180) % 180 - 90;
+        wagonMotion.point = point;
+        wagonMotion.angle += difference * 0.3;
+        if (movingGroup) positionWagon(movingGroup, point, wagonMotion.angle);
+        if (progress < 1) requestAnimationFrame(advance);
+        else {
+          wagonMotion = null;
+          resolve();
+        }
+      }
+      requestAnimationFrame(advance);
+    });
+  }
+
+  function zoomBox(from, factor, cx = from.x + from.w * (1 - handlers.rightInset() / (svg.clientWidth || 800)) / 2,
+                   cy = from.y + from.h / 2) {
+    const w = Math.max(narrowest(), Math.min(from.w * factor, widest()));
+    const k = w / from.w;
+    return clamp({x: cx - (cx - from.x) * k, y: cy - (cy - from.y) * k, w, h: from.h * k});
+  }
+
+  function stopZoom() {
+    if (!zoomMotion) return;
+    cancelAnimationFrame(zoomMotion.frame);
+    zoomMotion = null;
+  }
+
+  function zoom(factor, cx, cy) {
+    stopZoom();
+    box = zoomBox(box, factor, cx, cy);
     preset = null;
     draw();
+  }
+
+  function gestureZoom(factor, clientX, clientY) {
+    stopZoom();
+    const anchor = Number.isFinite(clientX) && Number.isFinite(clientY) ? toMap(clientX, clientY) : [];
+    box = zoomBox(box, factor, ...anchor);
+    preset = null;
+    updateViewBox();
+    // Нельзя удалять вагон, над которым начался жест, пока браузер направляет ему события.
+    clearTimeout(gestureRedraw);
+    gestureRedraw = setTimeout(draw, 160);
+  }
+
+  function animateZoom(factor) {
+    if (!box || drag) return;
+    if (reducedMotion.matches) { zoom(factor); return; }
+    const basis = zoomMotion?.target ?? box;
+    const target = zoomBox(basis, factor);
+    if (target.w === basis.w) return;
+    stopZoom();
+    preset = null;
+    const from = box;
+    const started = performance.now();
+    const motion = {target, frame: requestAnimationFrame(advance)};
+    zoomMotion = motion;
+
+    function advance(now) {
+      const progress = Math.min(1, (now - started) / 240);
+      if (progress === 1) {
+        box = target;
+        zoomMotion = null;
+        draw();
+        return;
+      }
+      const eased = 1 - (1 - progress) ** 3;
+      const between = key => from[key] + (target[key] - from[key]) * eased;
+      box = {x: between("x"), y: between("y"), w: between("w"), h: between("h")};
+      updateViewBox();
+      motion.frame = requestAnimationFrame(advance);
+    }
   }
 
   const toMap = (clientX, clientY) => {
@@ -161,42 +334,84 @@ window.DepotMap = function (svg, geo, handlers) {
     return [box.x + (clientX - r.left) / r.width * box.w, box.y + (clientY - r.top) / r.height * box.h];
   };
 
-  svg.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, box: {...box}}; dragged = false; });
-  window.addEventListener("pointermove", e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!dragged && Math.hypot(dx, dy) < 5) return;
-    dragged = true; preset = null;
-    const unit = drag.box.w / svg.clientWidth;
-    box = {...drag.box, x: drag.box.x - dx * unit, y: drag.box.y - dy * unit};
-    draw();
+  svg.addEventListener("dragstart", e => e.preventDefault());
+  svg.addEventListener("pointerdown", e => {
+    if (!box || !e.isPrimary || e.button !== 0) return;
+    e.preventDefault();
+    stopZoom();
+    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, box: {...box}};
+    dragged = false;
   });
-  window.addEventListener("pointerup", () => { drag = null; });
-  window.addEventListener("pointercancel", () => { drag = null; });
+  window.addEventListener("pointermove", e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!dragged) {
+      if (Math.hypot(dx, dy) < 5) return;
+      dragged = true;
+      preset = null;
+      svg.setPointerCapture(e.pointerId);
+      svg.classList.add("is-dragging");
+    }
+    const unit = drag.box.w / svg.clientWidth;
+    box = clamp({...drag.box, x: drag.box.x - dx * unit, y: drag.box.y - dy * unit});
+    updateViewBox();
+  });
+  function stopDrag(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    drag = null;
+    svg.classList.remove("is-dragging");
+  }
+  window.addEventListener("pointerup", stopDrag);
+  window.addEventListener("pointercancel", stopDrag);
+  svg.addEventListener("lostpointercapture", stopDrag);
   // Щипок на трекпаде приходит как колесо с Ctrl. Обычная прокрутка листает страницу.
   svg.addEventListener("wheel", e => {
-    if (!e.ctrlKey) return;
+    if (!box || !e.ctrlKey) return;
     e.preventDefault();
-    zoom(Math.exp(e.deltaY * 0.01), ...toMap(e.clientX, e.clientY));
+    if (safariScale !== null) return;
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? svg.clientHeight : 1);
+    gestureZoom(Math.exp(delta * 0.01), e.clientX, e.clientY);
+  }, {capture: true, passive: false});
+  svg.addEventListener("gesturestart", e => {
+    if (!box) return;
+    e.preventDefault();
+    safariScale = e.scale || 1;
   }, {passive: false});
+  svg.addEventListener("gesturechange", e => {
+    if (safariScale === null || !(e.scale > 0)) return;
+    e.preventDefault();
+    gestureZoom(safariScale / e.scale, e.clientX, e.clientY);
+    safariScale = e.scale;
+  }, {passive: false});
+  window.addEventListener("gestureend", () => { safariScale = null; });
+  // Двойной щелчок - вернуть исходный вид.
+  svg.addEventListener("dblclick", () => { if (!box) return; stopZoom(); preset = "depot"; box = fitPreset("depot"); draw(); });
   svg.addEventListener("click", e => {
     if (dragged) { dragged = false; return; }
     const car = e.target.closest("[data-wagon]"), track = e.target.closest("[data-track]");
     if (car) handlers.wagon(car.dataset.wagon);
     else if (track) handlers.track(track.dataset.track);
   });
-  new ResizeObserver(() => { if (box) { box = fit(preset ? PRESETS[preset]() : box); draw(); } }).observe(svg);
+  new ResizeObserver(() => { if (box && svg.clientWidth && svg.clientHeight) {
+    stopZoom();
+    const height = box.w * svg.clientHeight / svg.clientWidth;
+    box = clamp(preset ? fitPreset(preset) : {...box, y: box.y + (box.h - height) / 2, h: height});
+    draw();
+  } }).observe(svg);
 
   return {
     update(nextState, nextMarks) {
       state = nextState; marks = nextMarks || {};
       // Пока пользователь сам не двигал карту, вид следует за шагами плана.
-      if (!box || preset) box = fit(PRESETS[preset || "tracks"]());
+      box = !box || preset ? fitPreset(preset || "tracks") : box;
+      box = clamp(box);
       draw();
     },
-    show(name) { preset = name; box = fit(PRESETS[name]()); draw(); },
-    zoomIn() { zoom(0.7); },
-    zoomOut() { zoom(1 / 0.7); },
+    show(name) { stopZoom(); preset = name; box = fitPreset(name); draw(); },
+    highlight,
+    animateMove,
+    zoomIn() { animateZoom(0.8); },
+    zoomOut() { animateZoom(1 / 0.8); },
     get preset() { return preset; },
   };
 };

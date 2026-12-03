@@ -1,6 +1,6 @@
 /* AUTODISP - компоненты. Только CSS-классы с префиксом ad-, значения - из tokens.css. */
 
-body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "Ubuntu", system-ui, sans-serif); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "Onest", system-ui, sans-serif); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
 
 /* ---------- Motion ---------- */
 @keyframes ad-appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -91,7 +91,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "
 
 /* ---------- Button ---------- */
 .ad-btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-5);
-  border: 1px solid transparent; border-radius: var(--radius-md, 20px); font: 500 16px/24px var(--font-sans, "Ubuntu", system-ui, sans-serif); cursor: pointer; text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; border-radius: var(--radius-md, 20px); font: 500 16px/24px var(--font-sans, "Onest", system-ui, sans-serif); cursor: pointer; text-decoration: none; white-space: nowrap;
   background-size: 200% 200%; background-position: 0% 0%; }
 .ad-btn .ad-icon { width: 20px; height: 20px; }
 /* блик: светлая полоса проходит по кнопке при наведении */
@@ -127,10 +127,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "
 
 /* ---------- Field ---------- */
 .ad-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.ad-field__label { font: 500 14px/20px var(--font-sans, "Ubuntu", system-ui, sans-serif); color: var(--ink); }
-.ad-field__hint { font: 400 14px/20px var(--font-sans, "Ubuntu", system-ui, sans-serif); color: var(--ink-muted); }
+.ad-field__label { font: 500 14px/20px var(--font-sans, "Onest", system-ui, sans-serif); color: var(--ink); }
+.ad-field__hint { font: 400 14px/20px var(--font-sans, "Onest", system-ui, sans-serif); color: var(--ink-muted); }
 .ad-input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 var(--space-4); background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-md, 20px); font: 400 16px/24px var(--font-sans, "Ubuntu", system-ui, sans-serif); }
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md, 20px); font: 400 16px/24px var(--font-sans, "Onest", system-ui, sans-serif); }
 .ad-input::placeholder { color: var(--ink-muted); }
 .ad-input:hover, .ad-input.is-hover { border-color: var(--accent-deep); box-shadow: var(--shadow-md); transform: translateY(-1px); }
 .ad-input:focus { border-color: var(--accent-deep); box-shadow: 0 0 0 1px var(--accent-deep), var(--shadow-md); outline: none; transform: none; }
@@ -139,7 +139,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "
 
 /* ---------- StatusBadge: только насыщенные заливки + белый текст, без полупрозрачных фонов ---------- */
 .ad-badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--space-3) 0 var(--space-2);
-  border-radius: var(--radius-sm, 14px); font: 500 14px/20px var(--font-sans, "Ubuntu", system-ui, sans-serif); white-space: nowrap; color: var(--on-fill); background: var(--neutral-fill); }
+  border-radius: var(--radius-sm, 14px); font: 500 14px/20px var(--font-sans, "Onest", system-ui, sans-serif); white-space: nowrap; color: var(--on-fill); background: var(--neutral-fill); }
 .ad-badge::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3C/svg%3E") center / contain no-repeat; }
 .ad-badge--success { background: var(--success-fill); }
 .ad-badge--success::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.3 4.7-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.3 4.7-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
@@ -166,16 +166,16 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "
 .ad-card--graphite .ad-card__title, .ad-card--graphite .ad-card__value { color: var(--ink-inverse); }
 .ad-card--graphite .ad-card__body { color: #cfc8ca; }
 .ad-card__icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-sm, 14px); background-image: var(--gradient-chrome-deep); color: var(--on-fill); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); margin-bottom: var(--space-4); }
-.ad-card__title { font: 500 22px/28px var(--font-sans, "Ubuntu", system-ui, sans-serif); color: var(--ink); margin: 0; }
-.ad-card__value { font: 700 40px/46px var(--font-sans, "Ubuntu", system-ui, sans-serif); font-size: clamp(26px, 15cqi, 40px); line-height: 1.15; white-space: nowrap; letter-spacing: -.01em; color: var(--ink); margin: var(--space-2) 0 0; font-variant-numeric: tabular-nums; }
-.ad-card__body { font: 400 16px/24px var(--font-sans, "Ubuntu", system-ui, sans-serif); color: var(--ink-muted); margin: var(--space-2) 0 0; }
+.ad-card__title { font: 500 22px/28px var(--font-sans, "Onest", system-ui, sans-serif); color: var(--ink); margin: 0; }
+.ad-card__value { font: 700 40px/46px var(--font-sans, "Onest", system-ui, sans-serif); font-size: clamp(26px, 15cqi, 40px); line-height: 1.15; white-space: nowrap; letter-spacing: -.01em; color: var(--ink); margin: var(--space-2) 0 0; font-variant-numeric: tabular-nums; }
+.ad-card__body { font: 400 16px/24px var(--font-sans, "Onest", system-ui, sans-serif); color: var(--ink-muted); margin: var(--space-2) 0 0; }
 .ad-card__footer { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }
 
 /* ---------- Table ---------- */
 .ad-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 32px); overflow: auto; box-shadow: var(--shadow-sm); }
-.ad-table { width: 100%; border-collapse: collapse; font: 400 16px/24px var(--font-sans, "Ubuntu", system-ui, sans-serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ad-table { width: 100%; border-collapse: collapse; font: 400 16px/24px var(--font-sans, "Onest", system-ui, sans-serif); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ad-table thead tr { background-image: var(--gradient-steel); }
-.ad-table th { background: transparent; font: 500 14px/20px var(--font-sans, "Ubuntu", system-ui, sans-serif); color: var(--ink-muted); text-align: left; padding: var(--space-3) var(--space-4); white-space: nowrap; }
+.ad-table th { background: transparent; font: 500 14px/20px var(--font-sans, "Onest", system-ui, sans-serif); color: var(--ink-muted); text-align: left; padding: var(--space-3) var(--space-4); white-space: nowrap; }
 .ad-table td { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); vertical-align: middle; }
 .ad-table tbody tr:hover, .ad-table tbody tr.is-hover { background: var(--surface-sunken); box-shadow: inset 6px 0 0 var(--pass-cyan); }
 .ad-table tbody tr[aria-selected="true"] { background-image: var(--gradient-chrome-deep); color: var(--on-fill); box-shadow: none; }
@@ -188,7 +188,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans, "
 .ad-link:hover, .ad-link.is-hover { text-decoration-thickness: 3px; color: var(--pass-cyanplus); }
 
 /* ---------- Display type: Coolvetica - всегда прописными ---------- */
-.ad-display { font-family: var(--font-display, "Coolvetica", "Ubuntu", sans-serif); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+.ad-display { font-family: var(--font-display, "Onest", sans-serif); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
 .display, .heading-1 { text-transform: uppercase; }
 
 /* ---------- Click feedback (работает вместе с components/bundle.js) ---------- */

@@ -26,43 +26,51 @@
   .ad-btn:disabled { background-color: var(--surface-sunken); }
   select.ad-input { min-height: 40px; width: auto; flex: 1; min-width: 0; font: var(--text-label); border-radius: var(--radius-sm); }
 
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-height: 60px;
+  .bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-height: 60px;
     padding: var(--space-3) var(--space-5); background: var(--surface); border-bottom: 1px solid var(--border); }
-  .bar__logo { height: 26px; display: block; }
-  .bar__stats { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
-  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-5) 0;
-    font: var(--text-caption); color: var(--ink-muted); }
+  .bar__brand { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+  .bar__logo { flex: none; height: 36px; width: auto; display: block; }
+  .bar__title { font: var(--text-caption); color: var(--ink-muted); }
+  .bar__stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
+  .bar__actions { display: flex; align-items: center; gap: var(--space-2); }
+  .bar__actions button { min-height: 36px; }
+  .bar__actions .map-icon { width: 36px; height: 36px; }
+  .bar__actions .map-icon:hover { color: var(--danger-text); border-color: var(--danger-fill); }
+  .bar__stat { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; min-height: 32px;
+    padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill);
+    background: var(--surface); color: var(--ink-muted); font: var(--text-caption); }
+  .bar__stat svg { flex: none; }
+  .bar__status-icon { display: none; }
+  .bar__stat[data-state="ready"] .bar__check, .bar__stat[data-state="blocked"] .bar__alert { display: block; }
+  .bar__stat strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar__stat[data-state="ready"] { border-color: color-mix(in srgb, var(--success-fill) 24%, var(--surface));
+    background: color-mix(in srgb, var(--success-fill) 8%, var(--surface)); color: var(--success-text); }
+  .bar__stat[data-state="blocked"] { border-color: color-mix(in srgb, var(--danger-fill) 35%, var(--surface));
+    background: color-mix(in srgb, var(--danger-fill) 9%, var(--surface)); color: var(--danger-text); }
 
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); padding: var(--space-4) var(--space-5); align-items: start; }
-  @media (max-width: 600px) { main { padding: var(--space-3) var(--space-4); } .bar, .notice { padding-left: var(--space-4); padding-right: var(--space-4); } }
+  main { --bar-height: 60px; }
+  .start-screen { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
+  .start-screen .start-card { width: min(100%, 520px); text-align: center; padding: clamp(28px, 6vw, 48px); margin: 0; }
+  .start-card img { display: block; width: min(152px, 100%); margin: 0 auto var(--space-6); }
+  .start-card h1 { font: var(--text-heading-2); font-size: clamp(26px, 5vw, 32px); line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
+  .start-card p { max-width: 34ch; margin: var(--space-4) auto var(--space-6); line-height: 1.55; text-wrap: pretty; }
+  .start-card .ad-btn svg { flex: none; }
+  .map-screen { display: flex; flex-direction: column; height: calc(100vh - var(--bar-height));
+    height: calc(100dvh - var(--bar-height)); scroll-margin-top: var(--bar-height); }
+  #mapPanel { position: relative; flex: 1; min-height: 0; isolation: isolate; }
+  .arrangement { margin: var(--space-4) var(--space-5); }
+  #arrivalPanel, #listPanel { scroll-margin-top: calc(var(--bar-height) + var(--space-3)); }
+  #draftError:empty, #msg:empty { display: none; }
+  @media (max-width: 600px) {
+    .bar { padding-inline: var(--space-3); }
+    .bar__stats { order: 2; width: 100%; margin-left: 0; }
+    .bar__actions { margin-left: auto; }
+    .bar__brand { gap: var(--space-3); }
+    .bar__logo { height: 30px; }
+    .arrangement { margin: var(--space-3); }
+  }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
     padding: var(--space-4); margin-bottom: var(--space-4); }
-  .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-
-  .group { margin: var(--space-3) 0 var(--space-1); font: var(--text-label); color: var(--ink-muted); }
-  .track { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--space-2); align-items: center; padding: 3px 6px; border-radius: 10px; }
-  .track.hot { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent-deep); }
-  /* На узком экране пути прокручиваются внутри карточки: иначе время выхода не помещается в вагон */
-  #tracks { overflow-x: auto; }
-  #tracks > .track { min-width: 640px; }
-  .tname { font: var(--text-label); font-weight: 700; line-height: 1.15; }
-  .tname small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-muted); }
-  .rail { display: flex; gap: 2px; height: 44px; padding-bottom: 3px; border-bottom: 3px solid var(--border-strong); }
-
-  .wagon { flex: none; min-width: 0; overflow: hidden; padding: 1px; border: 2px solid transparent; border-radius: 8px;
-    background: var(--accent); color: var(--on-accent); font: 400 11px/1.25 var(--font-sans); text-align: center; white-space: nowrap; cursor: pointer; }
-  .wagon b { display: block; font-weight: 700; }
-  .wagon.long { background: var(--accent-deep); color: var(--on-accent-deep); }
-  .wagon.none { background: var(--neutral-fill); color: var(--on-fill); }
-  .wagon.broken { background: var(--surface-sunken); color: var(--danger-text); border-color: var(--danger-text); }
-  .wagon.plan { background: var(--surface); color: var(--ink-muted); border: 2px dashed var(--accent); }
-  .wagon.plan.long { border-color: var(--accent-deep); }
-  .wagon.plan.none { border-color: var(--border-strong); }
-  .wagon.plan.broken { color: var(--danger-text); border-color: var(--danger-text); }
-  .wagon.blocked { background: var(--danger-fill); color: var(--on-fill); border: 2px solid var(--danger-fill); }
-  .wagon.risk { background: var(--warning-fill); color: var(--on-fill); border: 2px solid var(--warning-fill); }
-  .wagon.picked { background: var(--pass-shadow_grey); color: var(--on-fill); border: 2px solid var(--pass-shadow_grey); }
-  .wagon:hover { border-color: var(--ink); }
 
   .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); font: var(--text-caption); color: var(--ink-muted); }
   .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 4px; }
@@ -77,28 +85,37 @@
   .list { margin: var(--space-2) 0 0; padding-left: 18px; display: grid; gap: 4px; font: var(--text-caption); }
   .error { color: var(--danger-text); }
 
-  #map { display: block; width: 100%; height: min(66vh, 600px); min-height: 360px; background: var(--bg);
-    border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: grab; touch-action: none; user-select: none; }
-  #map:active { cursor: grabbing; }
-  .map-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-  .map-tools .ad-btn { min-height: 36px; padding: 0 var(--space-3); }
-  .map-tools [aria-pressed="true"] { background: var(--accent-deep) !important; border-color: var(--accent-deep); color: var(--on-accent-deep); }
-  .map-tools .zoom { min-width: 40px; font-size: 20px; }
-  .map-tools .push { margin-left: auto; }
-  .map-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2);
-    margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
-    background: var(--warning-fill); color: var(--on-fill); font: var(--text-label); }
-  .map-note .ad-btn { min-height: 32px; }
+  #map { position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+    background: var(--bg); cursor: grab; touch-action: none; }
+  #map, #map * { -webkit-user-select: none; user-select: none; }
+  #map.is-dragging, #map.is-dragging * { cursor: grabbing; }
+  .map-tools, .map-zoom { position: absolute; right: var(--map-controls-right); z-index: 1;
+    display: flex; gap: var(--space-1); transition: right var(--duration-base) var(--easing-soft); }
+  .map-tools { top: var(--plan-top); }
+  .map-zoom { top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .panel-switch svg { transition: transform var(--duration-base) var(--easing-soft); }
+  .panel-switch[aria-expanded="false"] svg { transform: rotate(180deg); }
+  .map-icon { display: grid; place-items: center; flex: none; width: var(--map-icon-size, 40px); height: var(--map-icon-size, 40px);
+    padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+    color: var(--ink); box-shadow: var(--shadow-sm); cursor: pointer; list-style: none; }
+  .map-icon::-webkit-details-marker { display: none; }
+  .map-icon:hover { border-color: var(--accent-deep); color: var(--accent-text); }
+  .map-help[open] > summary { background: var(--accent-deep);
+    border-color: var(--accent-deep); color: var(--on-accent-deep); }
+  .map-help { position: relative; }
+  .map-help .legend { position: absolute; top: 0; right: calc(100% + var(--space-2)); z-index: 1;
+    display: grid; width: min(292px, calc(100vw - 2 * var(--map-icon-size) - 3 * var(--space-3))); margin: 0; padding: var(--space-3);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface); box-shadow: var(--shadow-sm); }
+  .map-help .legend i { width: 12px; height: 12px; }
+  .legend a { color: inherit; }
 
-  #map .m-house { fill: var(--surface-sunken); stroke: var(--border-strong); stroke-width: 0.4; }
-  #map .m-road-edge, #map .m-road { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  #map .m-road-edge { stroke: var(--border-strong); }
-  #map .m-road { stroke: var(--surface); }
-  #map .m-road-edge.m-main { stroke-width: 15; }  #map .m-road.m-main { stroke-width: 13.4; }
-  #map .m-road-edge.m-local { stroke-width: 8; }  #map .m-road.m-local { stroke-width: 6.6; }
-  #map .m-road-edge.m-drive { stroke-width: 3.6; } #map .m-road.m-drive { stroke-width: 2.6; }
-  #map .m-line { fill: none; stroke: var(--ink); stroke-width: 1.3; }
   #map .m-bg { fill: none; stroke: var(--border-strong); stroke-width: 0.8; }
+  #map .m-track-bed, #map .m-track-sleepers { fill: none; pointer-events: none; stroke-linejoin: round; }
+  #map .m-track-bed { stroke: var(--surface-sunken); stroke-width: 8; stroke-linecap: round; }
+  #map .m-track-sleepers { stroke: var(--border-strong); stroke-width: 7; stroke-dasharray: 1 4; opacity: .48; }
+  #map .m-car-halo { fill: none; stroke: var(--warning-fill); stroke-width: 3; stroke-linejoin: round; opacity: 0; pointer-events: none; }
+  #map .m-car.is-highlighted .m-car-halo { opacity: 1; }
   #map .m-track { fill: none; stroke: var(--accent-deep); stroke-width: 1.4; }
   #map .m-track.hot { stroke: var(--success-fill); stroke-width: 3.2; }
   #map .m-track.chosen { stroke: var(--ink); stroke-width: 3.2; }
@@ -106,28 +123,19 @@
   #map .m-arrow { fill: var(--accent-deep); pointer-events: none; }
 
   #map g[data-wagon] { cursor: pointer; }
-  #map .m-car-edge, #map .m-car-body { fill: none; stroke-linejoin: round; }
-  #map .m-car-edge { stroke: var(--surface); stroke-width: 6; }
-  #map .m-car-body { stroke: var(--accent); stroke-width: 5; }
-  #map .m-car-text { fill: var(--on-accent); font: 700 4.4px var(--font-sans); text-anchor: middle; }
-  #map .m-car.long .m-car-body { stroke: var(--accent-deep); }
-  #map .m-car.long .m-car-text { fill: var(--on-accent-deep); }
-  #map .m-car.none .m-car-body { stroke: var(--neutral-fill); }
-  #map .m-car.none .m-car-text { fill: var(--on-fill); }
-  #map .m-car.broken .m-car-edge { stroke: var(--danger-text); }
-  #map .m-car.broken .m-car-body { stroke: var(--surface-sunken); }
-  #map .m-car.broken .m-car-text { fill: var(--danger-text); }
+  #map .m-car-edge { fill: none; stroke: none; stroke-width: 1.6; stroke-linejoin: round; pointer-events: none; }
+  #map .m-car-body { fill: var(--accent); }
+  #map .m-car-text { fill: var(--on-accent); font: 700 3.2px var(--font-sans); text-anchor: middle; }
+  #map .m-car.broken .m-car-body { fill: var(--danger-fill); }
+  #map .m-car.broken .m-car-text { fill: var(--on-fill); }
   /* не приехавший - пустой контур */
-  #map .m-car.plan .m-car-edge { stroke: var(--accent); stroke-width: 5; stroke-dasharray: 3 1.4; }
-  #map .m-car.plan.long .m-car-edge { stroke: var(--accent-deep); }
-  #map .m-car.plan.none .m-car-edge { stroke: var(--neutral-fill); }
+  #map .m-car.plan .m-car-edge { stroke: var(--accent); stroke-dasharray: 3 1.4; }
   #map .m-car.plan.broken .m-car-edge { stroke: var(--danger-text); }
-  #map .m-car.plan .m-car-body { stroke: var(--surface); stroke-width: 3.6; }
+  #map .m-car.plan .m-car-body { fill: var(--surface); }
   #map .m-car.plan .m-car-text { fill: var(--ink); }
-  #map .m-car.blocked .m-car-body { stroke: var(--danger-fill); stroke-width: 5; }
-  #map .m-car.risk .m-car-body { stroke: var(--warning-fill); stroke-width: 5; }
-  #map .m-car.picked .m-car-body { stroke: var(--pass-shadow_grey); stroke-width: 5; }
-  #map .m-car.blocked .m-car-text, #map .m-car.risk .m-car-text, #map .m-car.picked .m-car-text { fill: var(--on-fill); }
+  #map .m-car.blocked .m-car-edge { stroke: var(--danger-text); }
+  #map .m-car.risk .m-car-edge { stroke: var(--warning-fill); }
+  #map .m-car.picked .m-car-edge { stroke: var(--ink); }
 
   #map .m-tag { cursor: pointer; }
   #map .m-tag rect { fill: var(--surface); stroke: var(--accent-deep); stroke-width: 0.7; }
@@ -135,19 +143,40 @@
   #map .m-tag.hot rect { fill: var(--success-fill); stroke: var(--success-fill); }
   #map .m-tag.chosen rect { fill: var(--pass-shadow_grey); stroke: var(--pass-shadow_grey); }
   #map .m-tag.hot text, #map .m-tag.chosen text { fill: var(--on-fill); }
-  #map .m-street, #map .m-gate-text { fill: var(--ink-muted); stroke: var(--surface); paint-order: stroke; font-family: var(--font-sans); font-weight: 500; pointer-events: none; }
-  #map .m-street { text-anchor: middle; }
+  #map .m-track.is-highlighted { stroke: var(--warning-fill); stroke-width: 6.5; }
+  #map .m-tag.is-highlighted rect { fill: var(--warning-fill); stroke: var(--warning-fill); }
+  #map .m-tag.is-highlighted text { fill: var(--on-fill); }
+  @media (prefers-reduced-motion: no-preference) {
+    #map .m-track, #map .m-tag rect, #map .m-tag text, #map .m-car-halo {
+      transition: stroke 180ms ease, stroke-width 180ms ease, fill 180ms ease, opacity 180ms ease;
+    }
+  }
+  #map .m-gate-text { fill: var(--ink-muted); stroke: var(--surface); paint-order: stroke; font-family: var(--font-sans); font-weight: 500; pointer-events: none; }
   #map .m-gate-text { fill: var(--ink); font-weight: 700; }
   #map .m-gate { fill: var(--warning-fill); stroke: var(--surface); stroke-width: 1.5; }
 
-  aside { position: sticky; top: var(--space-3); max-height: calc(100vh - var(--space-5)); overflow-y: auto; }
-  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 300px; padding: var(--space-3); gap: var(--space-3); } }
-  /* В одну колонку: карта, сразу под ней выбранное, затем ворота, и только потом список */
-  @media (max-width: 900px) {
-    main { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-    main > div, aside { display: contents; }
-    #mapPanel { order: 0; } #inspect { order: 1; } aside .panel { order: 2; } aside #inspect { order: 1; } #listPanel { order: 3; }
-    #map { touch-action: pan-y; }
+  #mapPanel { overflow: clip; --plan-top: var(--space-4); --plan-right: var(--space-5); --plan-width: 360px; --map-icon-size: 40px;
+    --map-controls-right: calc(var(--plan-width) + var(--plan-right) + var(--space-3)); }
+  #mapPanel:has(#planPanel[inert]) { --map-controls-right: var(--space-3); }
+  #planPanel { position: absolute; top: var(--plan-top); right: var(--plan-right);
+    width: min(var(--plan-width), calc(100% - 2 * var(--plan-right))); max-height: calc(100% - var(--plan-top));
+    overflow-y: auto; overscroll-behavior: contain; transition: transform var(--duration-base) var(--easing-soft); }
+  #planPanel[inert] { transform: translateX(calc(100% + var(--plan-right))); }
+  #planPanel > .panel:last-child { margin-bottom: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    #planPanel, .map-tools, .map-zoom, .panel-switch svg { transition: none; }
+  }
+  @media (max-width: 1100px) {
+    #mapPanel { --plan-top: var(--space-3); --plan-right: var(--space-3); --plan-width: 300px; }
+  }
+  @media (max-width: 600px) {
+    #mapPanel { --map-controls-right: var(--space-3); --plan-right: 60px; }
+    #planPanel { width: min(var(--plan-width), calc(100% - var(--plan-right) - var(--space-3))); }
+  }
+  #inspect { position: absolute; left: var(--space-3); bottom: 60px; width: min(360px, calc(100% - 24px));
+    max-height: min(56%, calc(100% - 110px)); overflow: auto; overscroll-behavior: contain; margin: 0; }
+  @media (max-width: 600px) {
+    #inspect { bottom: 100px; }
   }
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
   .card-head h2 { margin-bottom: var(--space-2); }
@@ -155,117 +184,328 @@
   .btn-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font: 400 22px/1 var(--font-sans); cursor: pointer; }
   .btn-close:hover { background: var(--surface-sunken); }
   .facts { margin: var(--space-2) 0 0; display: grid; gap: 4px; font: var(--text-caption); }
+  .wagon-facts { margin: 0; display: grid; gap: var(--space-2); }
+  .wagon-fact { display: grid; grid-template-columns: 32px 1fr; column-gap: var(--space-2); align-items: center;
+    background: var(--bg); border-radius: var(--radius-sm); padding: var(--space-2); }
+  .wagon-fact .symbol { grid-row: span 2; justify-self: center; color: var(--accent-text); }
+  .wagon-fact dt { font: var(--text-caption); color: var(--ink-muted); }
+  .wagon-fact dd { margin: 0; font: var(--text-label); }
+  .wagon-alert { margin: var(--space-2) 0 0; }
+  .wagon-warning { display: inline-flex; gap: var(--space-2); }
   .queue { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
   .queue button { width: 100%; display: flex; justify-content: space-between; gap: var(--space-2); padding: 6px 10px; border: 1px solid var(--border);
     border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
   .queue button:hover { border-color: var(--accent-deep); }
   .queue button.is-blocked { border-color: var(--danger-fill); color: var(--danger-text); }
   .steps { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); font: var(--text-caption); }
-  .tname { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font-family: var(--font-sans); }
-  .tname:hover { color: var(--accent-text); }
 
   /* Перестановки */
   #map .m-trail { fill: none; stroke: var(--warning-fill); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 3; }
-  #map .m-car.moving .m-car-body { stroke: var(--warning-fill); stroke-width: 5; }
-  #map .m-car.moving .m-car-text { fill: var(--on-fill); }
-  .wagon.moving { background: var(--warning-fill); color: var(--on-fill); border: 2px solid var(--warning-fill); }
+  #map .m-car.moving .m-car-edge { stroke: var(--warning-fill); }
   .summary { display: grid; gap: var(--space-2); font: var(--text-caption); }
-  .summary p { margin: 0; }
+  .summary { padding-left: 18px; }
+  .summary:empty { display: none; }
   .summary b { font-weight: 700; }
-  .stepper { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
-  .stepper .count { flex: 1; text-align: center; font: var(--text-label); }
-  .stepper .ad-btn { min-height: 40px; }
-  .now { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg); font: var(--text-caption); }
-  .now b { display: block; font: var(--text-label); margin-bottom: 2px; }
-  .plan-list { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 300px; overflow-y: auto; }
-  .plan-list button { width: 100%; display: grid; grid-template-columns: 28px 1fr; gap: var(--space-2); padding: 6px 8px;
+  .moves-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+    gap: var(--space-2); margin: 0 0 var(--space-3); }
+  .moves-heading h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+  .moves-heading .bar__stat { min-height: 26px; padding: 2px var(--space-2); }
+  .moves-heading svg { display: none; }
+  .moves-heading [data-state="blocked"] svg { display: block; }
+  .moves-result { margin: 0; font: var(--text-label); color: var(--success-text); }
+  .moves-result.error { color: var(--danger-text); }
+  .plan-list { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 280px; overflow-y: auto; }
+  .plan-list button { width: 100%; display: grid; grid-template-columns: 14px minmax(32px, auto) minmax(0, 1fr); align-items: baseline; row-gap: 0; gap: var(--space-2); padding: 6px 8px;
     border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: var(--text-caption); text-align: left; cursor: pointer; }
   .plan-list button:hover { border-color: var(--accent-deep); }
   .plan-list button[aria-current="step"] { border: 2px solid var(--warning-fill); }
+  .plan-list button[data-done] .n { color: var(--success-text); }
+  .move-actions { margin-top: var(--space-3); }
+  #moveHint { margin: var(--space-2) 0 0; }
+  #moveHint:empty { display: none; }
   .plan-list .n { font-weight: 700; color: var(--ink-muted); }
+  .plan-list .w { justify-self: start; padding: 2px var(--space-2); border: 1px solid var(--border);
+    border-radius: var(--radius-pill); background: var(--bg); font: var(--text-label); font-weight: 700; white-space: nowrap; }
+  .map-reference { border-radius: 4px; text-decoration: underline dotted var(--border-strong); text-underline-offset: 3px; }
+  .map-reference:hover, .map-reference:focus-visible, .plan-list .w:hover { color: var(--warning-text); background: var(--bg); }
+  button.map-reference { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .plan-list .side { color: var(--ink-muted); }
+  .move-direction { display: inline-flex; vertical-align: middle; margin-left: 4px; padding: 2px;
+    border-radius: 6px; background: var(--bg); color: var(--accent-text); }
+  .move-direction.reverse { color: var(--warning-text); }
+  .plan-list .route { overflow-wrap: anywhere; }
   .out-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 2px; max-height: 320px; overflow-y: auto; font: var(--text-caption); }
   .out-list li { display: grid; grid-template-columns: 42px 1fr auto; gap: var(--space-2); align-items: center; padding: 4px 6px; border-radius: 8px; }
   .out-list li:nth-child(odd) { background: var(--bg); }
   .out-list .t { font-weight: 700; }
   .out-list .ad-badge { height: 22px; font-size: 11px; }
   .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+  #calcDialog, #previewDialog { width: min(420px, calc(100% - 32px)); margin: auto; padding: var(--space-4);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); }
+  #previewDialog { width: min(850px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 0; }
+  #calcDialog::backdrop, #previewDialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+  #previewDialog .tools { justify-content: flex-end; }
+  #sourceStatus:empty, #previewStatus:empty { display: none; }
+  #calcDialog:has(#sourceStatus.is-loading) > :not(#sourceStatus) { visibility: hidden; }
+  #calcDialog #sourceStatus.is-loading { position: absolute; inset: 0; margin: 0; display: flex;
+    align-items: center; justify-content: center; gap: var(--space-2); color: var(--ink-muted); }
+  #sourceStatus.is-loading::before, .recalc-spinner { content: ""; width: 15px; height: 15px; border: 2px solid var(--border);
+    border-top-color: var(--accent-deep); border-radius: 50%; animation: source-spin .7s linear infinite; }
+  #previewDialog[open] { animation: preview-enter .28s var(--easing-soft) both; }
+  #previewDialog[open] .arrival-grid { animation: preview-enter .34s var(--easing-soft) .05s both; }
+  @keyframes source-spin { to { transform: rotate(360deg); } }
+  @keyframes preview-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    #sourceStatus.is-loading::before, .recalc-spinner, #previewDialog[open], #previewDialog[open] .arrival-grid { animation: none; }
+  }
+  #calcDialog .card-head { margin: 0; align-items: center; }
+  #calcDialog p { margin: var(--space-2) 0 0; }
+  #calcDialog .tools { display: grid; gap: var(--space-2); }
+  #calcDialog .locked-source { display: flex; justify-content: center; gap: var(--space-2); cursor: default; }
+  #calcDialog .source-formats { margin: 0; text-align: center; }
+  .arrival-head { align-items: center; flex-wrap: wrap; margin-bottom: var(--space-2); }
+  .arrival-head h2 { margin: 0; }
+  .grid-wrap { overflow-x: auto; }
+  .grid { width: 100%; border-collapse: collapse; font: var(--text-caption); }
+  .grid th { text-align: left; font-weight: 500; color: var(--ink-muted); padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .grid td { padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .arrival-grid { max-height: min(440px, 65vh); overflow: auto; }
+  .arrival-grid th { position: sticky; top: 0; background: var(--surface); }
+  .arrival-grid td { padding-block: 6px; white-space: nowrap; }
+  .arrival-grid select.ad-input { min-height: 32px; width: 100%; }
+  .arrival-grid th { z-index: 1; }
+  #previewDialog .grid td { border-bottom-color: transparent; padding-block: 4px; }
+  #previewDialog tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg) 42%, var(--surface)); }
+  .preview-field { font: inherit; color: var(--ink); background: transparent; border: 1px solid transparent;
+    border-radius: 6px; min-height: 30px; padding: 2px 4px; }
+  .preview-field:hover, .preview-field:focus-visible { background: var(--surface); border-color: var(--border-strong); }
+  .preview-time, .arrival-time { display: flex; align-items: center; gap: var(--space-1); }
+  .arrival-day { color: var(--ink-muted); font-size: 11px; }
+  .arrival-chip { position: relative; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px; border-radius: var(--radius-pill); color: var(--ink-muted); background: var(--bg); }
+  .arrival-chip[data-tone="green"] { color: var(--success-text); background: color-mix(in srgb, var(--success-fill) 10%, var(--surface)); }
+  .arrival-chip[data-tone="red"] { color: var(--danger-text); background: color-mix(in srgb, var(--danger-fill) 9%, var(--surface)); }
+  .arrival-chip[data-tone="long"] { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+  .arrival-chip select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .arrival-chip:has(select):hover, .arrival-chip:focus-within { outline: 1px solid currentColor; }
+  .grid .group td { padding-top: var(--space-3); font: var(--text-label); color: var(--ink-muted); border-bottom: 0; }
+  .grid .tname { width: 56px; font: var(--text-label); font-weight: 700; }
+  .grid .fill { width: 150px; white-space: nowrap; color: var(--ink-muted); }
+  .grid .fill.over { color: var(--danger-text); font-weight: 700; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 36px; border-radius: 8px; }
+  .cell { min-width: 46px; height: 32px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    color: var(--ink); font: 500 14px/1 var(--font-sans); cursor: grab; }
+  .cell:hover, .cell[aria-pressed="true"] { border-color: var(--accent-deep); }
+  .cell[aria-pressed="true"], .cells.is-drop-target { background: var(--bg); }
+  .cell:active { cursor: grabbing; }
+  .cell.broken { background: var(--surface-sunken); color: var(--danger-text); }
+  .drop-slot { display: none; min-width: 24px; height: 28px; border: 1px dashed var(--accent-deep); border-radius: 8px;
+    background: var(--surface); color: var(--accent-text); cursor: pointer; }
+  .grid.is-moving .drop-slot { display: inline-block; }
+  .drop-slot:hover { background: var(--bg); }
+  .grid-help { margin: 0 0 var(--space-2); }
+  .add:hover { border-color: var(--accent-deep); color: var(--accent-text); }
+  .arrow { color: var(--ink-muted); font-size: 12px; margin-right: 2px; }
+  #draftNotice { position: fixed; z-index: 4; right: var(--space-4);
+    bottom: max(var(--space-4), env(safe-area-inset-bottom)); width: min(390px, calc(100% - 32px));
+    display: grid; gap: var(--space-3); margin: 0; box-shadow: var(--shadow-lg); }
+  .draft-warning { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font: var(--text-label); }
+  .draft-warning svg { flex: none; color: var(--warning-text); }
+  #draftError { margin: 0; }
+  #calcCurrent { justify-self: start; }
 </style>
 </head>
 <body>
-<header class="bar">
-  <img class="bar__logo" src="ds/logo.svg" alt="AUTODISP">
-  <h1>Перестановка трамваев · парк № 8</h1>
-  <div class="bar__stats">
-    <span class="ad-badge ad-badge--info" id="sCount">–</span>
-    <span class="ad-badge ad-badge--neutral" id="sState">–</span>
-  </div>
-</header>
-<div class="notice">
-  <span class="ad-badge ad-badge--warning">Учебный режим</span>
-  <span>Вагоны и выходы вымышлены, время манёвров не считается. Схема путей - по OpenStreetMap, депо её не проверяло.</span>
-</div>
 <main>
-  <div>
-    <section class="panel" id="mapPanel">
-      <h2>Депо <small>нажмите на вагон или путь</small></h2>
-      <div class="map-tools" role="group" aria-label="Вид карты">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="tracks" aria-pressed="true">Пути крупно</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="depot" aria-pressed="false">Всё депо</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" data-view="streets" aria-pressed="false">С улицами</button>
-        <button class="ad-btn ad-btn--sm btn-plain zoom push" type="button" id="zoomOut" aria-label="Отдалить">−</button>
-        <button class="ad-btn ad-btn--sm btn-plain zoom" type="button" id="zoomIn" aria-label="Приблизить">+</button>
+  <section class="start-screen" id="startScreen">
+    <div class="panel start-card">
+      <img src="ds/logo.svg" alt="AUTODISP">
+      <h1>Перестановки трамваев</h1>
+      <p class="muted">Постройте план перестановок в депо с учётом расписания утренних выездов.</p>
+      <button class="ad-btn ad-btn--primary" type="button" id="startArrange" aria-haspopup="dialog">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>
+        </svg>
+        Рассчитать
+      </button>
+    </div>
+  </section>
+  <header class="bar" id="headerBar" hidden>
+    <div class="bar__brand">
+      <img class="bar__logo" src="ds/logo.svg" alt="AUTODISP">
+      <span class="bar__title">Перестановка трамваев · парк № 8</span>
+    </div>
+    <div class="bar__stats" id="barStats" hidden>
+      <span class="bar__stat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 2 3 3 3-3M5.5 12h13M8.5 19l-2 2.5m9-2.5 2 2.5"/><rect x="5.5" y="5" width="13" height="14" rx="3"/><path d="M8.75 15.5h.5m5.5 0h.5"/></svg>
+        <strong id="sCount"></strong> В парке
+      </span>
+      <span class="bar__stat" id="sResult">
+        <svg class="bar__status-icon bar__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+        <svg class="bar__status-icon bar__alert" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.4 4.6 2.6 18a1.5 1.5 0 0 0 1.3 2.2h16.2a1.5 1.5 0 0 0 1.3-2.2L13.6 4.6a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3.5h.01"/></svg>
+        <strong id="sState"></strong><span id="sLabel">Стоит правильно</span>
+      </span>
+    </div>
+    <div class="bar__actions">
+      <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="headerArrange" aria-haspopup="dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>
+        </svg>
+        Новый расчёт
+      </button>
+      <button class="map-icon" type="button" id="headerClose" aria-label="Закрыть текущий расчёт" title="Закрыть текущий расчёт">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="map-screen" id="mapScreen" hidden>
+    <section id="mapPanel" aria-label="Депо">
+      <svg id="map" role="img" aria-label="Схема путей трамвайного парка № 8 с вагонами"></svg>
+      <div class="map-tools" role="group" aria-label="Управление картой">
+        <details class="map-help">
+          <summary class="map-icon" aria-label="Условные обозначения" title="Условные обозначения"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
+          <div class="legend">
+            <span><i style="background:var(--accent)"></i>исправный вагон</span>
+            <span><i style="background:var(--danger-fill)"></i>неисправный вагон</span>
+            <span><i style="border:2px solid var(--danger-text)"></i>утром не выедет, как стоит</span>
+            <span><i style="border:2px solid var(--warning-fill)"></i>вагон в перестановке, пунктир - его путь</span>
+            <span>▶ сторона выезда с пути</span>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+          </div>
+        </details>
+        <button class="map-icon panel-switch" id="planPanelToggle" type="button" aria-expanded="true" aria-controls="planPanel"
+                aria-label="Свернуть меню" title="Свернуть меню">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6"/>
+          </svg>
+        </button>
       </div>
-      <svg id="map" role="img" aria-label="Карта трамвайного парка № 8 с путями и вагонами"></svg>
-      <div class="legend">
-        <span><i style="background:var(--accent)"></i>короткий вагон</span>
-        <span><i style="background:var(--accent-deep)"></i>длинный</span>
-        <span><i style="background:var(--neutral-fill)"></i>в резерве</span>
-        <span><i style="border:2px solid var(--danger-text);background:var(--surface-sunken)"></i>неисправный</span>
-        <span><i style="background:var(--danger-fill)"></i>утром не выедет, как стоит</span>
-        <span><i style="background:var(--warning-fill)"></i>едет на этом шаге, пунктир - его путь</span>
-        <span>▶ сторона выезда с пути</span>
+      <div class="map-zoom" role="group" aria-label="Масштаб карты">
+        <button class="map-icon" type="button" id="zoomIn" aria-label="Приблизить" title="Приблизить"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="map-icon" type="button" id="zoomOut" aria-label="Отдалить" title="Отдалить"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       </div>
-      <div class="caption muted" id="credit" style="margin-top:var(--space-2)"></div>
-    </section>
-    <section class="panel" id="listPanel">
-      <h2>Пути списком <small>слева край у выезда: левый вагон выезжает первым</small></h2>
-      <div id="tracks"></div>
+      <aside id="planPanel" aria-label="Управление расстановкой">
+        <section class="panel" id="movesPanel" hidden>
+          <div class="moves-heading">
+            <h2>Перестановки
+              <span class="bar__stat" id="moveStatus">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.4 4.6 2.6 18a1.5 1.5 0 0 0 1.3 2.2h16.2a1.5 1.5 0 0 0 1.3-2.2L13.6 4.6a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3.5h.01"/>
+                </svg>
+                <strong id="moveCount"></strong>
+              </span>
+            </h2>
+          </div>
+          <div id="planDetails">
+            <p class="moves-result" id="movesResult" role="status" hidden></p>
+            <ul class="summary" id="summary"></ul>
+            <ol class="plan-list" id="stepList"></ol>
+            <div class="move-actions" id="moveActions" hidden>
+              <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="runMove">В работу</button>
+              <p class="caption muted" id="moveHint" role="status"></p>
+            </div>
+          </div>
+          <p id="msg" role="status"></p>
+        </section>
+        <section class="panel" id="planMorning" hidden>
+          <h2>План выхода</h2>
+          <div class="caption muted" id="outNote"></div>
+          <ol class="out-list" id="outList"></ol>
+        </section>
+      </aside>
+      <section class="panel" id="inspect" hidden></section>
     </section>
   </div>
-  <aside>
-    <section class="panel" id="inspect" hidden></section>
-    <section class="panel">
-      <h2>План на ночь</h2>
-      <div class="summary" id="summary"></div>
-      <div class="stepper">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bPrev">◀ Назад</button>
-        <span class="count" id="stepCount" aria-live="polite"></span>
-        <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="bNext">Дальше ▶</button>
-      </div>
-      <div class="now" id="stepNow"></div>
-      <ol class="plan-list" id="stepList"></ol>
-      <div class="tools">
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bShuffle">Другая ночь</button>
-        <button class="ad-btn ad-btn--sm btn-plain" type="button" id="bReset">Сбросить</button>
-      </div>
-      <p id="msg" role="status"></p>
-    </section>
-    <section class="panel">
-      <h2>Утром <small>после перестановок</small></h2>
-      <div class="caption muted" id="outNote"></div>
-      <ol class="out-list" id="outList"></ol>
-    </section>
-  </aside>
+  <section class="panel arrangement" id="arrivalPanel" hidden>
+    <div class="card-head arrival-head">
+      <h2 id="arrivalTitle">Заезд в депо</h2>
+    </div>
+    <p id="arrivalHint" class="caption muted grid-help"></p>
+    <div class="grid-wrap arrival-grid">
+      <table class="grid" aria-labelledby="arrivalTitle">
+        <thead><tr><th scope="col">№</th><th scope="col">Вагон</th><th scope="col">Заезд</th><th scope="col">Тип</th><th scope="col">Состояние</th><th scope="col">Путь</th></tr></thead>
+        <tbody id="arrivals"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel arrangement" id="listPanel" hidden>
+    <h2>Как стоят вагоны</h2>
+    <p id="gridHelp" class="caption muted grid-help" role="status"></p>
+    <div class="grid-wrap"><table class="grid" id="grid" aria-label="Таблица по путям"></table></div>
+  </section>
+  <section class="panel" id="draftNotice" aria-label="Требуется пересчёт" hidden>
+    <p class="draft-warning" role="status">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.4 4.6 2.6 18a1.5 1.5 0 0 0 1.3 2.2h16.2a1.5 1.5 0 0 0 1.3-2.2L13.6 4.6a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3.5h.01"/>
+      </svg>
+      Вы вручную изменили расстановку. Требуется пересчёт.
+    </p>
+    <p id="draftError" class="caption error" role="alert"></p>
+    <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="calcCurrent">
+      <span class="recalc-spinner" id="recalcSpinner" aria-hidden="true" hidden></span>
+      <span id="recalcLabel">Пересчитать</span>
+    </button>
+  </section>
 </main>
+<dialog id="calcDialog" aria-labelledby="calcTitle">
+  <div class="card-head">
+    <h2 id="calcTitle">Расчёт перестановок</h2>
+    <form method="dialog">
+      <button class="btn-close" aria-label="Закрыть" autofocus>×</button>
+    </form>
+  </div>
+  <p class="caption muted">Выберите источник данных для нового расчёта перестановок.</p>
+  <div class="tools">
+    <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="calcGenerate">Сгенерировать данные</button>
+    <button class="ad-btn ad-btn--sm btn-plain locked-source" type="button" disabled aria-describedby="sourceFormats">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+      </svg>
+      Загрузить файл
+    </button>
+    <p class="caption muted source-formats" id="sourceFormats">Excel (.xlsx), JSON (.json), CSV (.csv) · пока недоступно</p>
+  </div>
+  <p class="caption error" id="sourceStatus" role="status"></p>
+</dialog>
+<dialog id="previewDialog" aria-labelledby="previewTitle">
+  <div class="card-head">
+    <h2 id="previewTitle">Предпросмотр заезда</h2>
+    <form method="dialog"><button class="btn-close" aria-label="Закрыть" autofocus>×</button></form>
+  </div>
+  <p class="caption muted grid-help" id="previewHint"></p>
+  <div class="grid-wrap arrival-grid">
+    <table class="grid" aria-labelledby="previewTitle">
+      <thead><tr><th scope="col">№</th><th scope="col">Вагон</th><th scope="col">Заезд</th><th scope="col">Тип</th><th scope="col">Состояние</th><th scope="col">Путь</th></tr></thead>
+      <tbody id="previewArrivals"></tbody>
+    </table>
+  </div>
+  <div class="tools">
+    <button class="ad-btn ad-btn--sm btn-plain" type="button" id="previewBack">Назад</button>
+    <button class="ad-btn ad-btn--sm ad-btn--primary" type="button" id="previewApply">Показать расчёт и схему</button>
+  </div>
+  <p class="caption error" id="previewStatus" role="status"></p>
+</dialog>
 <script src="ds/bundle.js"></script>
 <script src="map.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-let plan, map, step = 0, busy = false;
+let plan, map, planReady = false, draftRows = null, step = 0, previewStep = 0, busy = false;
+let pickedWagon = null, draggedWagon = null;
 let selected = null;        // {type: "wagon"|"track", id}
+let previewSource = null;
+let previewEntries = [], previewOriginal = "";
 
 // «З6» на экране читается как «36», поэтому пути через здание показываем как «Зд6».
+const short = wagon => wagon.replace(/^Т-/, "");
 const pretty = text => String(text).replace(/З(?=\d)/g, "Зд");
 const plural = (n, one, few, many) => {
   const a = n % 10, b = n % 100;
@@ -284,6 +524,18 @@ function button(cls, text, action){
   return node;
 }
 
+function symbol(path, size = 20) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const line = document.createElementNS(ns, "path");
+  const attrs = {class: "symbol", width: size, height: size, viewBox: "0 0 24 24", fill: "none",
+    stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"};
+  for (const [name, value] of Object.entries(attrs)) svg.setAttribute(name, value);
+  line.setAttribute("d", path);
+  svg.append(line);
+  return svg;
+}
+
 async function call(path, body){
   const options = body === undefined ? {} :
     {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)};
@@ -300,101 +552,187 @@ async function work(text, job){
   finally { busy = false; lock(); }
 }
 function lock(){
-  const last = plan ? plan.steps.length : 0;
-  $("bPrev").disabled = busy || step === 0;
-  $("bNext").disabled = busy || step >= last;
-  $("bShuffle").disabled = $("bReset").disabled = busy;
+  ["calcCurrent", "headerArrange", "headerClose"].forEach(id => $(id).disabled = busy || !plan);
+  $("runMove").disabled = busy || !plan || Boolean(draftRows) || step === plan.steps.length || Boolean(previewStep && previewStep !== step + 1);
+  document.querySelectorAll("#stepList button, #grid button, #arrivals select, #startArrange, #calcGenerate, #previewDialog button, #previewArrivals input, #previewArrivals select")
+    .forEach(control => control.disabled = busy);
 }
 
 /* ---------- что показывать на текущем шаге */
 
-const view = () => step === 0 ? plan.start : plan.steps[step - 1];
+const startRows = () => planReady ? plan.start.rows : {};
+const gridRows = () => draftRows ?? startRows();
+const view = () => !planReady || draftRows ? {rows: gridRows(), blocked: []} : step === 0 ? plan.start : plan.steps[step - 1];
 const outOf = () => Object.fromEntries(plan.morning.filter(m => m.wagon).map(m => [m.wagon, m]));
 
-function tracksNow(){
-  const rows = view().rows, blocked = new Set(view().blocked), out = outOf();
+function tracksNow(snapshot = view()){
+  const {rows, blocked: blockedIds} = snapshot;
+  const pending = Boolean(draftRows);
+  const blocked = new Set(blockedIds), out = pending ? {} : outOf();
   return plan.tracks.map(t => ({id: t.id, length_m: t.length_m, covered: t.covered,
     wagons: (rows[t.id] || []).map(id => {
       const w = plan.wagons[id], m = out[id];
-      return {id, length_m: w.length_m, ok: w.ok, parked: true, run: m ? m.run : null,
+      return {id, length_m: w.length_m, ok: w.ok, parked: true, pending, run: m ? m.run : null,
               departure: m ? m.time : null, route: m ? m.route : null, blocked: blocked.has(id)};
     })}));
 }
 
-function load(next, keepStep){
-  plan = next;
-  if (!keepStep) step = 0;
-  if (selected && selected.type === "wagon" && !plan.wagons[selected.id]) selected = null;
-  drawSummary(); drawSteps(); drawMorning(); refresh();
+function load(next){
+  const firstView = !planReady;
+  plan = next; planReady = true; step = 0; previewStep = 0;
+  $("startScreen").hidden = true;
+  $("headerBar").hidden = $("mapScreen").hidden = false;
+  draftRows = null;
+  if (selected?.type === "wagon" && !Object.values(plan.start.rows).some(row => row.includes(selected.id))) selected = null;
+  $("draftError").textContent = "";
+  drawSummary(); drawSteps(); drawMorning(); drawGrid(plan.start.rows); drawArrivals(); refresh();
+  if (firstView) map.show("depot");
 }
 
 function refresh(){
   const tracks = tracksNow();
-  drawList(tracks); drawCard(tracks); drawStep(); lock();
-  const now = step ? plan.steps[step - 1] : null;
+  if (selected?.type === "wagon" && !tracks.some(track => track.wagons.some(wagon => wagon.id === selected.id))) selected = null;
+  const editing = Boolean(draftRows);
+  if (editing) map.highlight();
+  const pending = !planReady || editing;
+  $("movesPanel").hidden = $("planMorning").hidden = pending;
+  $("draftNotice").hidden = !editing;
+  $("barStats").hidden = $("listPanel").hidden = !planReady;
+  if (planReady) drawHeaderStats();
+  drawCard(tracks);
+  if (!pending) drawStep();
+  lock();
+  const now = !pending && previewStep ? plan.steps[previewStep - 1] : null;
   map.update({tracks, gap_m: plan.gap_m}, {
     picked: selected && selected.type === "wagon" ? selected.id : null,
     track: selected && selected.type === "track" ? selected.id : null,
     moving: now ? now.wagon : null, trail: now ? now.trail : null});
 }
 
-function go(n){ step = Math.max(0, Math.min(plan.steps.length, n)); refresh(); }
+function previewMove(n) {
+  if (busy || !plan || draftRows) return;
+  previewStep = previewStep === n ? 0 : n;
+  refresh();
+}
+
+$("runMove").addEventListener("click", () => {
+  const next = plan?.steps[step];
+  if (!next || draftRows || (previewStep && previewStep !== next.n)) return;
+  work("", async () => {
+    previewStep = next.n;
+    refresh();
+    $("runMove").textContent = "Вагон в пути…";
+    try {
+      await map.animateMove(next, tracksNow(next));
+      step = next.n;
+      previewStep = 0;
+      refresh();
+    } finally {
+      $("runMove").textContent = "В работу";
+    }
+  });
+});
 
 /* ---------- правая колонка */
 
-function drawSummary(){
-  const s = plan.summary, box = $("summary"); box.textContent = "";
-  const p = (html) => { const node = el("p"); node.append(...html); box.append(node); };
-  const b = text => el("b","",text);
-  p([plan.shuffled ? "Вагоны встали в другом порядке заезда: " : "Вагоны встали так, как заезжали: ",
-     "путь за путём, каждый следующий - в конец пути."]);
-  if (s.before) p(["Если ничего не трогать, утром ", b(s.before + " " + plural(s.before, "вагон", "вагона", "вагонов")),
-                   " не смогут выехать сразу: перед ними стоят те, кому выезжать позже."]);
-  else p(["Даже без перестановок утром все выезжают по порядку."]);
-  if (s.moves) p(["Нужно ", b(s.moves + " " + plural(s.moves, "перестановка", "перестановки", "перестановок")),
-                  ". После них каждый выход забирает первый вагон на своём пути и уезжает вперёд."]);
-  if (s.trapped) p([b(s.trapped + " " + plural(s.trapped, "вагон зажат", "вагона зажаты", "вагонов зажаты")),
-                    " между неисправными: без буксировки их не вывести."]);
-  if (s.missing) p([b(s.missing + " " + plural(s.missing, "выходу", "выходам", "выходам")),
-                    " не хватает исправных вагонов нужной модели - перестановки тут не помогут."]);
-  badge(s);
+function drawSummary() {
+  const summary = plan.summary;
+  const list = $("summary");
+  list.replaceChildren();
+  if (summary.trapped) list.append(el("li", "error", summary.trapped + " " + plural(summary.trapped, "вагон требует", "вагона требуют", "вагонов требуют") + " буксировки"));
+  if (summary.missing) list.append(el("li", "error", summary.missing + " " + plural(summary.missing, "выезд", "выезда", "выездов") + " без исправного вагона"));
+  if (summary.after > summary.trapped) list.append(el("li", "error", (summary.after - summary.trapped) + " " + plural(summary.after - summary.trapped, "выезд", "выезда", "выездов") + " с дополнительным манёвром"));
 }
 
-function badge(s){
-  $("sCount").textContent = Object.keys(plan.wagons).length + " вагонов · " + plan.runs + " выходов утром";
-  const left = s.after + s.missing;
-  $("sState").className = "ad-badge ad-badge--" + (left ? "danger" : "success");
-  $("sState").textContent = left ? "После плана есть проблемы: " + left : "После плана все выезжают";
+function drawHeaderStats() {
+  const parked = new Set(Object.values(gridRows()).flat());
+  const fleet = Object.keys(plan.wagons).length;
+  const missing = step && step === plan.steps.length ? plan.summary.missing : plan.start.missing ?? plan.summary.missing;
+  const ready = plan.runs - view().blocked.length - missing;
+  $("sCount").textContent = parked.size + "/" + fleet;
+  $("sState").hidden = Boolean(draftRows);
+  $("sState").textContent = ready + "/" + plan.runs;
+  $("sLabel").textContent = draftRows ? "Требуется расчёт" : "Стоит правильно";
+  $("sResult").dataset.state = draftRows || !plan.runs ? "empty" : ready === plan.runs ? "ready" : "blocked";
 }
 
-function drawSteps(){
-  const list = $("stepList"); list.textContent = "";
-  const items = [{n: 0, title: "Как стоят после заезда"}].concat(plan.steps);
-  items.forEach(item => {
-    const li = el("li"), b = el("button"); b.type = "button";
-    b.append(el("span","n", item.n ? item.n + "." : "-"), el("span","", item.title));
-    b.addEventListener("click", () => go(item.n));
-    li.append(b); list.append(li);
-  });
+function mapReference(node, marks) {
+  node.addEventListener("pointerenter", () => map.highlight(marks));
+  node.addEventListener("pointerleave", () => map.highlight());
+  node.addEventListener("focus", () => map.highlight(marks));
+  node.addEventListener("blur", () => map.highlight());
+  return node;
 }
 
-function drawStep(){
-  $("stepCount").textContent = plan.steps.length ? "Шаг " + step + " из " + plan.steps.length : "Перестановки не нужны";
-  const box = $("stepNow"); box.textContent = "";
-  if (step === 0){
-    const red = plan.start.blocked.length;
-    box.append(el("b","","Как стоят после заезда"),
-      el("span","", red ? "Красным - вагоны, которые утром не выедут, как стоят. Нажимайте «Дальше»."
-                        : "Все вагоны утром выедут сами."));
-  } else {
-    const s = plan.steps[step - 1], red = s.blocked.length;
-    box.append(el("b","", step + ". " + s.title), el("span","", s.how + ". "),
-      el("span","", red ? "Ещё не выедут, как стоят: " + red : "Теперь все утром выезжают сами."));
+function endpoint(track, position) {
+  return mapReference(el("span", "map-reference", track + ", " + position), {track});
+}
+
+function moveDirection(how) {
+  const reverse = how.startsWith("трогается задним ходом");
+  const label = reverse || how === "едет вперёд" ? how : "Трогается передним ходом, " + how;
+  const icon = el("span", reverse ? "move-direction reverse" : "move-direction");
+  icon.title = label;
+  icon.setAttribute("role", "img");
+  icon.setAttribute("aria-label", label);
+  icon.append(symbol(reverse ? "M20 12H4m0 0 6-6m-6 6 6 6" : "M4 12h16m0 0-6-6m6 6-6 6", 14));
+  return icon;
+}
+
+function drawSteps() {
+  const list = $("stepList");
+  map.highlight();
+  list.replaceChildren();
+  for (const move of plan.steps) {
+    const item = el("li");
+    const button = el("button");
+    button.type = "button";
+    const wagon = mapReference(el("span", "w", short(move.wagon)), {wagon: move.wagon});
+    wagon.setAttribute("aria-label", "Вагон " + short(move.wagon));
+    button.addEventListener("focus", () => map.highlight({wagon: move.wagon}));
+    button.addEventListener("blur", () => map.highlight());
+    const route = el("span", "route");
+    route.append(endpoint(move.from, move.from_side === "head" ? "с выезда" : "с конца"),
+                 el("span", "side", " → "),
+                 endpoint(move.to, move.to_side === "head" ? "к выезду" : "в конец"), moveDirection(move.how));
+    button.append(el("span", "n", String(move.n)), wagon, route);
+    button.addEventListener("click", () => previewMove(move.n));
+    item.append(button);
+    list.append(item);
   }
-  document.querySelectorAll("#stepList button").forEach((b, i) => {
-    if (i === step){ b.setAttribute("aria-current","step"); b.scrollIntoView({block:"nearest"}); }
-    else b.removeAttribute("aria-current");
+  list.hidden = !plan.steps.length;
+}
+
+function drawStep() {
+  const remaining = plan.steps.length - step;
+  const unavailable = !plan.steps.length && plan.start.blocked.length > 0;
+  const result = $("movesResult");
+  $("moveStatus").hidden = !remaining;
+  $("moveStatus").dataset.state = remaining ? "blocked" : "empty";
+  $("moveCount").textContent = remaining;
+  $("moveActions").hidden = !remaining;
+  $("moveHint").textContent = remaining && previewStep && previewStep !== step + 1
+    ? "Следующая по плану — перестановка № " + (step + 1) + "." : "";
+  result.hidden = Boolean(remaining);
+  if (!remaining) {
+    result.classList.toggle("error", unavailable);
+    result.textContent = step ? "Все перестановки выполнены"
+      : unavailable ? "План перестановок не найден" : "Дополнительных перестановок не требуется";
+  }
+  const steps = $("stepList");
+  [...steps.children].forEach((item, index) => {
+    const button = item.firstElementChild;
+    button.toggleAttribute("data-done", index < step);
+    button.title = index < step ? "Перестановка выполнена" : "";
   });
+  steps.querySelector('[aria-current="step"]')?.removeAttribute("aria-current");
+  if (!previewStep) return;
+  const active = steps.children[previewStep - 1];
+  active.firstElementChild.setAttribute("aria-current", "step");
+  const viewport = steps.getBoundingClientRect();
+  const item = active.getBoundingClientRect();
+  if (item.top < viewport.top) steps.scrollTop += item.top - viewport.top;
+  else if (item.bottom > viewport.bottom) steps.scrollTop += item.bottom - viewport.bottom;
 }
 
 function drawMorning(){
@@ -403,8 +741,10 @@ function drawMorning(){
   $("outNote").textContent = "Выходы по порядку времени. Сразу и вперёд: " + clean + " из " + plan.morning.length + ".";
   plan.morning.forEach(m => {
     const li = el("li");
-    li.append(el("span","t", m.time),
-      el("span","", "маршрут " + m.route + (m.wagon ? " · " + m.wagon + " с пути " + m.track : "")));
+    const route = el("span", "", "маршрут " + m.route);
+    if (m.wagon) route.append(" · ", morningReference("wagon", m.wagon));
+    if (m.track) route.append(" с пути ", morningReference("track", m.track));
+    li.append(el("span", "t", m.time), route);
     if (!m.wagon) li.append(el("span","ad-badge ad-badge--danger","нет вагона"));
     else if (m.trapped) li.append(el("span","ad-badge ad-badge--danger","нужна буксировка"));
     else if (!m.clean) li.append(el("span","ad-badge ad-badge--warning","с манёвром"));
@@ -414,15 +754,43 @@ function drawMorning(){
   });
 }
 
+function morningReference(type, id) {
+  const ref = mapReference(el("button", "map-reference", id), {[type]: id});
+  ref.type = "button";
+  ref.setAttribute("aria-label", (type === "track" ? "Путь " : "Вагон ") + pretty(id));
+  ref.addEventListener("click", event => {
+    event.stopPropagation();
+    select(type, id);
+  });
+  return ref;
+}
+
 /* ---------- карточка выбранного */
 
-function select(type, id){ selected = type ? {type, id} : null; refresh(); }
+function select(type, id){
+  const entering = type && (selected?.type !== type || selected?.id !== id);
+  selected = type ? {type, id} : null;
+  refresh();
+  if (entering && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const card = $("inspect");
+    card.getAnimations().forEach(animation => animation.cancel());
+    card.animate([{opacity: 0, transform: "translate(-18px, 22px)"},
+                  {opacity: 1, transform: "translate(0, 0)"}],
+                 {duration: 260, easing: "cubic-bezier(.2,.8,.2,1)"});
+  }
+}
 
 function cardHead(card, title){
   const head = el("div","card-head"); head.append(el("h2","", title));
   const close = el("button","btn-close","×"); close.type = "button"; close.setAttribute("aria-label","Закрыть");
   close.addEventListener("click", () => select(null));
   head.append(close); card.append(head);
+}
+
+function wagonFact(title, value, path) {
+  const fact = el("div", "wagon-fact");
+  fact.append(symbol(path), el("dt", "", title), el("dd", "", value));
+  return fact;
 }
 
 function drawCard(tracks){
@@ -440,7 +808,7 @@ function drawCard(tracks){
     const queue = el("ol","queue");
     track.wagons.forEach((w, i) => {
       const li = el("li"), b = el("button", w.blocked ? "is-blocked" : ""); b.type = "button";
-      b.append(el("span","", (i + 1) + ". " + w.id), el("span","", !w.ok ? "неисправен" : w.departure ? "выезд " + w.departure : "резерв"));
+      b.append(el("span","", (i + 1) + ". " + w.id), el("span","", !w.ok ? "неисправен" : draftRows ? "без расчёта" : w.departure ? "выезд " + w.departure : "резерв"));
       b.addEventListener("click", () => select("wagon", w.id));
       li.append(b); queue.append(li);
     });
@@ -451,81 +819,458 @@ function drawCard(tracks){
   const track = tracks.find(t => t.wagons.some(w => w.id === id));
   const index = track.wagons.findIndex(w => w.id === id), w = track.wagons[index];
   cardHead(card, "Вагон " + id);
-  const facts = el("div","facts");
-  facts.append(el("div","", info.model[0].toUpperCase() + info.model.slice(1) + ", " + info.length_m + " м" + (info.ok ? "" : ", неисправен")),
-    el("div","", "Стоит на пути " + track.id + ", " + (index === 0 ? "первым у выезда" : (index + 1) + "-м от выезда")),
-    el("div","", !info.ok ? "Утром не выезжает" : w.departure ? "Утром: маршрут " + w.route + ", выезд в " + w.departure : "Утром остаётся в резерве"));
-  if (w.blocked) facts.append(el("div","error","Как стоит сейчас - утром не выедет: перед ним те, кому выезжать позже."));
+  const facts = el("dl","wagon-facts");
+  const morning = !info.ok ? "Не выезжает" : draftRows ? "Требуется расчёт"
+    : w.departure ? "Маршрут " + w.route + " · " + w.departure : "В резерве";
+  facts.append(
+    wagonFact("Тип и длина", info.model + " · " + info.length_m + " м", "m9 2 3 3 3-3M5.5 12h13M5.5 8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3Zm3 11-2 2.5m9-2.5 2 2.5"),
+    wagonFact("Путь и позиция", track.id + " · " + (index === 0 ? "первый у выезда" : (index + 1) + "-й от выезда"), "M9 3 6 21M15 3l3 18M8 7h8M7 12h10M6 17h12"),
+    wagonFact("Утренний выезд", morning, "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"));
   card.append(facts);
-  const row = el("div","tools");
-  row.append(button("btn-plain", "Весь путь " + track.id, () => select("track", track.id)));
-  if (info.can_toggle) row.append(button("btn-plain", info.ok ? "Сломался - утром не выйдет" : "Починили",
-    () => work("Пересчитываю план…", async () => { load(await call("/api/broken", {wagon: id})); $("msg").textContent = ""; })));
-  card.append(row);
+  if (w.blocked) card.append(el("p","caption error wagon-alert","Сейчас выезд заблокирован вагонами, которые уезжают позже."));
+  if (info.can_toggle && !draftRows) {
+    const action = button(info.ok ? "ad-btn--danger wagon-warning" : "btn-plain", info.ok ? "Сломался, утром не выйдет" : "Починили",
+      () => work("Пересчитываю план…", async () => load(await call("/api/broken", {wagon: id}))));
+    if (info.ok) action.prepend(symbol("M10.4 4.6 2.6 18a1.5 1.5 0 0 0 1.3 2.2h16.2a1.5 1.5 0 0 0 1.3-2.2L13.6 4.6a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3.5h.01", 16));
+    const row = el("div","tools");
+    row.append(action);
+    card.append(row);
+  }
 }
 
 /* ---------- список путей */
 
-function drawList(tracks){
-  const box = $("tracks"); box.textContent = "";
-  const longest = Math.max(...tracks.map(t => t.length_m));
-  const now = step ? plan.steps[step - 1].wagon : null;
-  const groups = [["Ю", "Открытые, южная группа"], ["З", "Через здание"], ["П", "Остальные пути"]];
-  for (const [letter, title] of groups){
-    box.append(el("div","group", title));
-    for (const track of tracks.filter(t => t.id[0] === letter)){
-      const line = el("div","track"); line.dataset.track = track.id;
-      if (selected && selected.type === "track" && selected.id === track.id) line.classList.add("hot");
-      const name = el("button","tname", track.id); name.type = "button"; name.append(el("small","", Math.round(track.length_m) + " м"));
-      name.addEventListener("click", () => select("track", track.id));
-      const rail = el("div","rail"); rail.style.width = (100 * track.length_m / longest) + "%";
-      for (const w of track.wagons){
-        const car = el("button","wagon"); car.type = "button"; car.dataset.wagon = w.id;
-        if (w.length_m > 25) car.classList.add("long");
-        if (!w.run) car.classList.add("none");
-        if (!w.ok) car.classList.add("broken");
-        if (w.blocked) car.classList.add("blocked");
-        if (w.id === now) car.classList.add("moving");
-        if (selected && selected.type === "wagon" && selected.id === w.id) car.classList.add("picked");
-        car.style.width = (100 * w.length_m / track.length_m) + "%";
-        car.append(el("b","", w.id.replace("Т-","")), el("span","", w.departure || (w.ok ? "рез." : "неиспр.")));
-        car.title = w.id + (!w.ok ? " · неисправен" : w.departure ? " · выезд " + w.departure : " · резерв");
-        car.setAttribute("aria-label", car.title);
-        car.addEventListener("click", () => select("wagon", w.id));
-        rail.append(car);
+function drawArrivals() {
+  const arrivals = plan.arrivals ?? [];
+  $("arrivalPanel").hidden = !arrivals.length;
+  const count = arrivals.length;
+  $("arrivalHint").textContent = count + " " + plural(count, "вагон", "вагона", "вагонов")
+    + " в расписании заезда. Путь можно изменить здесь, порядок вагонов на пути — в таблице ниже.";
+  renderArrivalRows($("arrivals"), plan, editArrivalTrack);
+  syncArrivalTracks();
+}
+
+function renderArrivalRows(table, data, trackCell) {
+  const tracks = new Map(Object.entries(data.start.rows).flatMap(([id, wagons]) => wagons.map(wagon => [wagon, id])));
+  table.replaceChildren();
+  data.arrivals.forEach(({wagon, time}, index) => {
+    const info = data.wagons[wagon];
+    const timeLabel = el("span", "arrival-time");
+    timeLabel.append(document.createTextNode(arrivalClock(time)), arrivalDay(time));
+    const tr = el("tr"), placement = el("td");
+    placement.append(trackCell(wagon, tracks.get(wagon)));
+    tr.append(el("td", "muted", index + 1), el("td", "tname", wagon),
+      arrivalCell(timeLabel),
+      arrivalCell(typeChip(info.model)), arrivalCell(conditionChip(info.ok)), placement);
+    table.append(tr);
+  });
+}
+
+function arrivalCell(content) {
+  const cell = el("td");
+  cell.append(content);
+  return cell;
+}
+
+function arrivalChip(label, tone, path) {
+  const chip = el("span", "arrival-chip");
+  chip.dataset.tone = tone;
+  chip.append(symbol(path, 14), document.createTextNode(label));
+  return chip;
+}
+
+function typeChip(model) {
+  return model === "длинный"
+    ? arrivalChip("Длинный", "long", "M5 8h14l3 2v4l-3 2H5l-3-2v-4zm7 0v8M6 8v8m12-8v8")
+    : arrivalChip("Короткий", "short", "M7 8h10l3 2v4l-3 2H7l-3-2v-4zm1 0v8m8-8v8");
+}
+
+function conditionChip(ok) {
+  return ok ? arrivalChip("Исправен", "green", "m5 12 4 4L19 6")
+    : arrivalChip("Неисправен", "red", "m6 6 12 12M18 6 6 18");
+}
+
+function previewSelect(label, choices, value, change) {
+  const input = el("select", "preview-field");
+  input.setAttribute("aria-label", label);
+  for (const [key, text] of choices) {
+    const option = el("option", "", text);
+    option.value = key;
+    input.append(option);
+  }
+  input.value = value;
+  input.addEventListener("change", () => change(input.value));
+  return input;
+}
+
+function editableChip(label, choices, value, draw, change) {
+  const input = previewSelect(label, choices, value, next => {
+    change(next);
+    render(next);
+    input.focus();
+  });
+  const holder = el("span");
+  function render(next) {
+    const chip = draw(next);
+    chip.append(input);
+    holder.replaceChildren(chip);
+  }
+  render(value);
+  return holder;
+}
+
+function arrivalClock(time) {
+  const [hour, minutes] = time.split(":");
+  return String(Number(hour) % 24).padStart(2, "0") + ":" + minutes;
+}
+
+function arrivalDay(time) {
+  const day = el("span", "arrival-day", "На след. день");
+  day.hidden = Number(time.slice(0, 2)) < 24;
+  return day;
+}
+
+function previewTime(entry) {
+  const input = el("input", "preview-field");
+  input.type = "time";
+  input.required = true;
+  input.value = arrivalClock(entry.time);
+  input.setAttribute("aria-label", "Время заезда " + entry.wagon);
+  const day = arrivalDay(entry.time);
+  input.addEventListener("input", () => {
+    const [hour, minute] = input.value.split(":");
+    // В расписании ночного заезда первая половина суток идёт после вечерних заездов.
+    const nextDay = Boolean(input.value) && Number(hour) < 12;
+    entry.time = input.value ? String(Number(hour) + (nextDay ? 24 : 0)).padStart(2, "0") + ":" + minute : "";
+    day.hidden = !nextDay;
+  });
+  const field = el("div", "preview-time");
+  field.append(input, day);
+  return field;
+}
+
+function renderPreview(data) {
+  const table = $("previewArrivals");
+  const wagonChoices = Object.keys(data.wagons).sort().map(id => [id, id]);
+  const trackChoices = data.tracks.map(({id}) => [id, id]);
+  table.replaceChildren();
+  previewEntries.forEach((entry, index) => {
+    const {wagon, model, ok, track} = entry;
+    const row = el("tr");
+    const number = previewSelect("Номер вагона в строке " + (index + 1), wagonChoices, wagon, next => {
+      if (previewEntries.some(item => !item.time)) {
+        number.value = wagon;
+        table.querySelector("input:invalid")?.reportValidity();
+        return;
       }
-      line.append(name, rail); box.append(line);
+      const other = previewEntries.find(item => item.wagon === next);
+      [entry.wagon, other.wagon] = [other.wagon, entry.wagon];
+      [entry.model, other.model] = [other.model, entry.model];
+      [entry.ok, other.ok] = [other.ok, entry.ok];
+      renderPreview(data);
+      table.rows[index].querySelector("select").focus();
+    });
+    const type = editableChip("Тип " + wagon, [["короткий", "Короткий"], ["длинный", "Длинный"]],
+      model, typeChip, next => { entry.model = next; });
+    const condition = editableChip("Состояние " + wagon, [["true", "Исправен"], ["false", "Неисправен"]],
+      String(ok), next => conditionChip(next === "true"), next => { entry.ok = next === "true"; });
+    const placement = previewSelect("Путь " + wagon, trackChoices, track, next => { entry.track = next; });
+    row.append(el("td", "muted", index + 1), arrivalCell(number), arrivalCell(previewTime(entry)),
+      arrivalCell(type), arrivalCell(condition), arrivalCell(placement));
+    table.append(row);
+  });
+}
+
+function editArrivalTrack(wagon) {
+  const selectTrack = el("select", "ad-input");
+  selectTrack.dataset.wagon = wagon;
+  selectTrack.setAttribute("aria-label", "Путь вагона " + short(wagon));
+  for (const track of plan.tracks) {
+    const option = el("option", "", track.id);
+    option.value = track.id;
+    selectTrack.append(option);
+  }
+  selectTrack.addEventListener("change", () => moveWagon(wagon, selectTrack.value, null));
+  return selectTrack;
+}
+
+function syncArrivalTracks() {
+  const byWagon = new Map(Object.entries(gridRows()).flatMap(([track, wagons]) => wagons.map(wagon => [wagon, track])));
+  $("arrivals").querySelectorAll("select").forEach(input => { input.value = byWagon.get(input.dataset.wagon) ?? ""; });
+}
+
+function drawGrid(rows){
+  const table = $("grid");
+  table.replaceChildren();
+  pickWagon(null);
+  const head = el("tr");
+  head.append(el("th", "", "Путь"), el("th", "", "Вагоны"), el("th", "", "Занято"));
+  table.append(head);
+  const groups = [["Ю", "Открытая площадка"], ["З", "В здании"], ["П", "Прочие пути"]];
+  for (const [letter, title] of groups){
+    const group = el("tr", "group"), label = el("td", "", title);
+    label.colSpan = 3;
+    group.append(label);
+    table.append(group);
+    for (const track of plan.tracks.filter(t => t.id[0] === letter)){
+      const tr = el("tr");
+      tr.dataset.track = track.id;
+      const cells = el("div", "cells");
+      const wagons = rows[track.id] || [];
+      cells.append(el("span", "arrow", "▶"));
+      for (const id of wagons) {
+        const wagon = plan.wagons[id];
+        const card = el("button", wagon.ok ? "cell" : "cell broken", short(id));
+        card.type = "button";
+        card.draggable = true;
+        card.dataset.wagon = id;
+        card.setAttribute("aria-label", "Перенести вагон " + short(id) + ", " + wagon.length_m + " м");
+        card.setAttribute("aria-pressed", "false");
+        card.title = wagon.model + ", " + wagon.length_m + " м" + (wagon.ok ? "" : ", неисправен");
+        card.addEventListener("click", () => pickWagon(pickedWagon === id ? null : id));
+        cells.append(dropSlot(track.id, id), card);
+      }
+      cells.append(dropSlot(track.id, null));
+      const used = wagons.reduce((length, id) => length + plan.wagons[id].length_m, 0)
+        + plan.gap_m * Math.max(0, wagons.length - 1);
+      const fillText = wagons.length ? Math.round(used) + " из " + Math.round(track.capacity_m) + " м" : "пусто";
+      const fill = el("td", "fill", fillText);
+      fill.classList.toggle("over", used > track.capacity_m);
+      const body = el("td");
+      body.append(cells);
+      tr.append(el("td", "tname", track.id), body, fill);
+      table.append(tr);
     }
   }
 }
 
+function pickWagon(id) {
+  pickedWagon = id;
+  const grid = $("grid");
+  grid.classList.toggle("is-moving", Boolean(id));
+  grid.querySelectorAll(".cell[aria-pressed='true']").forEach(card => card.setAttribute("aria-pressed", "false"));
+  if (id) wagonCard(id)?.setAttribute("aria-pressed", "true");
+  $("gridHelp").textContent = id ? "Вагон " + short(id) + " выбран. Укажите место со знаком «+»."
+    : Object.keys(gridRows()).length ? "Перетащите вагон или нажмите на него и выберите новое место." : "";
+}
+
+function wagonCard(id) {
+  return $("grid").querySelector('[data-wagon="' + CSS.escape(id) + '"]');
+}
+
+function dropSlot(track, before) {
+  const slot = el("button", "drop-slot", "+");
+  slot.type = "button";
+  slot.title = "На путь " + pretty(track) + (before ? " перед вагоном " + short(before) : " в конец");
+  slot.setAttribute("aria-label", slot.title);
+  slot.addEventListener("click", () => {
+    const id = pickedWagon;
+    if (!id) return;
+    moveWagon(id, track, before);
+    wagonCard(id)?.focus();
+  });
+  return slot;
+}
+
+function moveWagon(id, track, before) {
+  if (busy) return;
+  pickWagon(null);
+  if (id === before) return;
+  const rows = structuredClone(gridRows());
+  const source = Object.keys(rows).find(name => rows[name].includes(id));
+  if (!source) return;
+  rows[source].splice(rows[source].indexOf(id), 1);
+  if (!rows[source].length) delete rows[source];
+  const target = rows[track] ??= [];
+  target.splice(before ? target.indexOf(before) : target.length, 0, id);
+  setDraft(rows);
+}
+
+function setDraft(rows) {
+  const start = startRows();
+  const changed = plan.tracks.some(({id}) => (rows[id] || []).join(",") !== (start[id] || []).join(","));
+  draftRows = changed ? rows : null;
+  previewStep = 0;
+  $("draftError").textContent = "";
+  drawGrid(gridRows());
+  syncArrivalTracks();
+  refresh();
+}
+
+function gridText(){
+  return Object.entries(gridRows()).map(([track, wagonIds]) => track + ": " + wagonIds.join(", ")).join("\n");
+}
+
+const grid = $("grid");
+function clearDrag() {
+  draggedWagon = null;
+  grid.querySelector(".is-drop-target")?.classList.remove("is-drop-target");
+}
+
+grid.addEventListener("dragstart", event => {
+  const card = event.target.closest(".cell");
+  if (busy || !card) { event.preventDefault(); return; }
+  pickWagon(null);
+  draggedWagon = card.dataset.wagon;
+  event.dataTransfer.setData("text/plain", draggedWagon);
+  event.dataTransfer.effectAllowed = "move";
+});
+grid.addEventListener("dragover", event => {
+  const row = event.target.closest("tr[data-track]");
+  if (!draggedWagon || !row) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  const cells = row.querySelector(".cells"), previous = grid.querySelector(".is-drop-target");
+  if (previous !== cells) {
+    previous?.classList.remove("is-drop-target");
+    cells.classList.add("is-drop-target");
+  }
+});
+grid.addEventListener("dragleave", event => {
+  if (!grid.contains(event.relatedTarget)) grid.querySelector(".is-drop-target")?.classList.remove("is-drop-target");
+});
+grid.addEventListener("drop", event => {
+  const row = event.target.closest("tr[data-track]");
+  const id = draggedWagon;
+  if (!id || !row) return;
+  event.preventDefault();
+  clearDrag();
+  const track = row.dataset.track;
+  const card = event.target.closest(".cell");
+  let before = null;
+  if (card) {
+    const box = card.getBoundingClientRect();
+    const wagons = gridRows()[track];
+    before = event.clientX < box.left + box.width / 2 ? card.dataset.wagon
+      : wagons[wagons.indexOf(card.dataset.wagon) + 1];
+  }
+  moveWagon(id, track, before);
+});
+grid.addEventListener("dragend", clearDrag);
+
 /* ---------- кнопки */
 
-$("bPrev").addEventListener("click", () => go(step - 1));
-$("bNext").addEventListener("click", () => go(step + 1));
-$("bShuffle").addEventListener("click", () => work("Считаю новую ночь…", async () => load(await call("/api/shuffle", {}))));
-$("bReset").addEventListener("click", () => work("Сбрасываю…", async () => load(await call("/api/reset", {}))));
-document.querySelectorAll("[data-view]").forEach(node => node.addEventListener("click", () => {
-  map.show(node.dataset.view); pressed(node.dataset.view);
-}));
-function pressed(view){
-  document.querySelectorAll("[data-view]").forEach(n => n.setAttribute("aria-pressed", String(n.dataset.view === view)));
-}
-$("zoomIn").addEventListener("click", () => { map.zoomIn(); pressed(null); });
-$("zoomOut").addEventListener("click", () => { map.zoomOut(); pressed(null); });
-document.addEventListener("keydown", e => {
-  if (e.target.closest("input, select, textarea")) return;
-  if (e.key === "Escape" && selected) select(null);
-  if (e.key === "ArrowRight") go(step + 1);
-  if (e.key === "ArrowLeft") go(step - 1);
+$("planPanelToggle").addEventListener("click", event => {
+  const button = event.currentTarget;
+  const expanded = button.getAttribute("aria-expanded") === "true";
+  $("planPanel").inert = expanded;
+  button.setAttribute("aria-expanded", String(!expanded));
+  button.title = expanded ? "Открыть меню" : "Свернуть меню";
+  button.setAttribute("aria-label", button.title);
+  if (plan) refresh();
 });
 
-work("Считаю план…", async () => {
-  const geo = await call("/geometry");
-  map = DepotMap($("map"), geo, {name: pretty, track: id => select("track", id), wagon: id => select("wagon", id)});
-  $("credit").textContent = "Тащите карту мышью, приближайте кнопками или щипком. Данные карты: " + geo.source;
-  load(await call("/api/plan"));
+function scrollToMap() {
+  $("mapScreen").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+
+function calculateArrangement() {
+  if (!draftRows) return;
+  work("", async () => {
+    $("draftError").textContent = "";
+    $("recalcSpinner").hidden = false;
+    $("recalcLabel").textContent = "Пересчитываем…";
+    try {
+      load(await call("/api/arrange", {text: gridText()}));
+      scrollToMap();
+    } catch (error) {
+      $("draftError").textContent = pretty(error.message);
+    } finally {
+      $("recalcSpinner").hidden = true;
+      $("recalcLabel").textContent = "Пересчитать";
+    }
+  });
+}
+
+function showSources() {
+  $("sourceStatus").textContent = "";
+  $("calcDialog").showModal();
+}
+for (const id of ["startArrange", "headerArrange"]) {
+  $(id).addEventListener("click", showSources);
+}
+$("headerClose").addEventListener("click", () => {
+  if (draftRows && !window.confirm("Закрыть расчёт? Изменения расстановки ещё не пересчитаны.")) return;
+  plan = null; planReady = false; draftRows = null; selected = null; step = 0; previewStep = 0;
+  clearDrag();
+  pickWagon(null);
+  $("headerBar").hidden = $("mapScreen").hidden = $("arrivalPanel").hidden = $("listPanel").hidden = $("draftNotice").hidden = true;
+  $("startScreen").hidden = false;
+  lock();
+  window.scrollTo(0, 0);
+  $("startArrange").focus({preventScroll: true});
 });
+$("calcCurrent").addEventListener("click", calculateArrangement);
+$("calcGenerate").addEventListener("click", () => work("Генерирую данные…", async () => {
+  const status = $("sourceStatus");
+  status.textContent = "Генерирую данные…";
+  status.classList.add("is-loading");
+  try {
+    const [{plan: candidate, source, editable}] = await Promise.all([
+      call("/api/shuffle/preview", {}), new Promise(resolve => setTimeout(resolve, 950)),
+    ]);
+    if (!$("calcDialog").open) return;
+    previewSource = source;
+    const byWagon = new Map(Object.entries(candidate.start.rows).flatMap(([track, wagons]) => wagons.map(wagon => [wagon, track])));
+    previewEntries = editable ? candidate.arrivals.map(({wagon, time}) => ({
+      wagon, time, model: candidate.wagons[wagon].model, ok: candidate.wagons[wagon].ok, track: byWagon.get(wagon),
+    })) : [];
+    previewOriginal = JSON.stringify(previewEntries);
+    if (editable) renderPreview(candidate);
+    else renderArrivalRows($("previewArrivals"), candidate, (_, track) => document.createTextNode(pretty(track ?? "—")));
+    const count = candidate.arrivals.length;
+    $("previewHint").textContent = count + " " + plural(count, "вагон", "вагона", "вагонов")
+      + (editable ? " в расписании. Нажмите на ячейку, чтобы изменить данные перед расчётом."
+        : " в расписании. Редактирование до расчёта доступно в актуальной локальной версии.");
+    $("previewStatus").textContent = "";
+    $("calcDialog").close();
+    $("previewDialog").showModal();
+  } catch (error) {
+    status.textContent = pretty(error.message);
+  } finally {
+    status.classList.remove("is-loading");
+  }
+}));
+$("previewBack").addEventListener("click", () => { $("previewDialog").close(); showSources(); });
+$("previewDialog").addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+$("previewApply").addEventListener("click", () => work("Готовлю схему…", async () => {
+  const status = $("previewStatus");
+  status.textContent = "Готовлю схему…";
+  try {
+    if (previewEntries.some(entry => !entry.time)) throw new Error("Заполните время заезда во всех строках.");
+    if (!map) createMap(await call("/geometry"));
+    const payload = {source: previewSource};
+    if (JSON.stringify(previewEntries) !== previewOriginal) payload.entries = previewEntries;
+    const accepted = await call("/api/shuffle", payload);
+    $("previewDialog").close();
+    load(accepted);
+    scrollToMap();
+  } catch (error) {
+    status.textContent = pretty(error.message);
+  }
+}));
+$("zoomIn").addEventListener("click", () => { if (plan) map.zoomIn(); });
+$("zoomOut").addEventListener("click", () => { if (plan) map.zoomOut(); });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, select, textarea, dialog")) return;
+  if (e.key !== "Escape") return;
+  if (pickedWagon) pickWagon(null);
+  else if (selected) select(null);
+});
+
+const headerBar = $("headerBar");
+new ResizeObserver(() => headerBar.parentElement.style.setProperty("--bar-height", headerBar.offsetHeight + "px")).observe(headerBar);
+
+function createMap(geo) {
+  const mapPanel = $("mapPanel");
+  const sidebar = $("planPanel");
+  map = DepotMap($("map"), geo, {
+    name: pretty,
+    track: id => select("track", id),
+    wagon: id => select("wagon", id),
+    rightInset: () => sidebar.inert || mapPanel.clientWidth < 800 ? 0 : mapPanel.clientWidth - sidebar.offsetLeft + 12,
+  });
+}
 </script>
 </body>
 </html>

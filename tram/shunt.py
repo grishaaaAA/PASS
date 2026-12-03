@@ -389,6 +389,15 @@ def arrival_rows(depot: Depot, night: Night, order: list) -> dict:
     return rows
 
 
+def arrival_schedule(arrivals: dict, seed: int = 0):
+    """Назначить время каждому вагону в порядке, который использует расстановка."""
+    slots = sorted(arrivals.items(), key=lambda item: (item[1], item[0]))
+    wagons = [wagon for wagon, _ in slots]
+    if seed:
+        random.Random(seed).shuffle(wagons)
+    return [(wagon, time) for wagon, (_, time) in zip(wagons, slots)]
+
+
 def load(seed: int = 0, broken=()):
     graph = json.loads((HERE / "граф.json").read_text(encoding="utf-8"))
     data = json.loads((HERE / "учебная_ночь.json").read_text(encoding="utf-8"))
@@ -397,9 +406,7 @@ def load(seed: int = 0, broken=()):
             w["condition"] = "repair"
     depot = Depot(graph)
     night = Night(depot, data["wagons"], data["runs"])
-    order = sorted(data["arrivals"], key=lambda w: (data["arrivals"][w], w))
-    if seed:
-        random.Random(seed).shuffle(order)
+    order = [wagon for wagon, _ in arrival_schedule(data["arrivals"], seed)]
     return depot, night, arrival_rows(depot, night, order)
 
 
