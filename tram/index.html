@@ -60,7 +60,8 @@
     height: calc(100dvh - var(--bar-height)); scroll-margin-top: var(--bar-height); }
   #mapPanel { position: relative; flex: 1; min-height: 0; isolation: isolate; }
   .arrangements { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start; gap: var(--space-4); margin: var(--space-4) var(--space-5); }
+    align-items: start; gap: var(--space-4); padding: var(--space-4) var(--space-5);
+    background: var(--surface-sunken); border-top: 1px solid var(--border); }
   .arrangements:not(:has(> section:not([hidden]))) { display: none; }
   .arrangements > .panel { min-width: 0; margin: 0; }
   #arrivalPanel, #listPanel { scroll-margin-top: calc(var(--bar-height) + var(--space-3)); }
@@ -71,7 +72,7 @@
     .bar__actions { margin-left: auto; }
     .bar__brand { gap: var(--space-3); }
     .bar__logo { height: 30px; }
-    .arrangements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-3); }
+    .arrangements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); padding: var(--space-3); }
     .arrangements > .panel { padding: var(--space-2); }
   }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
@@ -199,7 +200,7 @@
     #planPanel { width: min(var(--plan-width), calc(100% - var(--plan-right) - var(--space-3))); }
   }
   #inspect { position: absolute; z-index: 1; left: var(--plan-top); bottom: var(--plan-top);
-    width: min(282px, calc(100% - 2 * var(--plan-top))); max-height: min(248px, var(--inspect-limit, 100%), calc(100% - 2 * var(--plan-top)));
+    width: min(282px, calc(100% - 2 * var(--plan-top))); max-height: min(var(--inspect-limit, 100%), calc(100% - 2 * var(--plan-top)));
     padding: var(--space-3); overflow: auto; overscroll-behavior: contain; margin: 0; }
   #inspect .card-head { align-items: center; margin-bottom: var(--space-2); }
   #inspect .card-head h2 { margin: 0; font-size: 17px; }
@@ -1565,7 +1566,8 @@ function createMap(geo) {
       let top = Math.max(12, Math.min(y + 20, height - cardHeight - 12));
       if (!inspect.hidden && left < inspect.offsetLeft + inspect.offsetWidth && left + width > inspect.offsetLeft) {
         const inset = inspect.offsetLeft;
-        const minimum = Math.min(140, inspect.scrollHeight, Math.max(0, height - cardHeight - 2 * inset - 8));
+        // Карточка вагона важнее счётчика: счётчик уходит выше, карточка открывается целиком.
+        const minimum = Math.min(inspect.scrollHeight, Math.max(140, height - cardHeight - 2 * inset - 8));
         top = Math.max(12, Math.min(top, height - cardHeight - inset - minimum - 8));
         inspect.style.setProperty("--inspect-limit", `${Math.max(minimum, height - top - cardHeight - inset - 8)}px`);
       } else {
