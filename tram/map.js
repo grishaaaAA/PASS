@@ -240,13 +240,13 @@ window.DepotMap = function (svg, source, handlers) {
     const size = 6, outset = 4;
     const entries = state.tracks.map(track => {
       const points = fromExit(track.id), length = total(points), tip = points.at(-1);
-      // Выноска продолжает прямую часть пути (до стрелок), а не кривой хвост, где пути сходятся.
-      const clearance = Math.max(0, (length - track.capacity_m * length / total(source.tracks[track.id])) / 2);
-      const at = Math.max(1, length - clearance);
-      const anchor = slice(points, at - 0.1, at).at(-1), back = slice(points, Math.max(0, at - 15), at)[0];
-      const dx = anchor[0] - back[0], dy = anchor[1] - back[1];
+      // Выноска - горизонтальный пунктир от самой длинной прямой пути (там стоят вагоны), не от кривого хвоста.
+      let best = 0;
+      for (let i = 1; i < points.length; i++)
+        if (dist(points[i - 1], points[i]) > dist(points[best], points[best + 1] ?? points[best])) best = i - 1;
+      const anchor = points[best + 1], dx = anchor[0] - points[best][0];
       const text = handlers.name(track.id);
-      return {track, text, tip, anchor, slope: Math.abs(dx) > 1e-6 ? dy / dx : 0,
+      return {track, text, tip, anchor,
         side: dx >= 0 ? 1 : -1, width: size * (text.length * 0.62 + 0.8)};
     });
     // Одна колонка на группу путей (Зд, Ю, П) с одной стороной въезда и концами рядом друг с другом.
@@ -272,13 +272,11 @@ window.DepotMap = function (svg, source, handlers) {
     for (const {items} of columns) {
       const side = items[0].side;
       const edge = Math.max(...items.map(e => side * e.tip[0])) * side + side * outset;
-      // Высота подписи - там, где продолженная прямая пути пересекает колонку.
-      for (const e of items) e.line = e.anchor[1] + e.slope * (edge - e.anchor[0]);
-      // Сверху вниз без наложений: если подписи тесно, нижняя сдвигается, выноска делает короткий излом.
-      items.sort((a, b) => a.line - b.line);
+      // Подпись - на высоте своей прямой. Если две подписи тесно, нижняя опускается.
+      items.sort((a, b) => a.anchor[1] - b.anchor[1]);
       let last = -Infinity;
       for (const e of items) {
-        e.y = Math.max(e.line, last + height + 1);
+        e.y = Math.max(e.anchor[1], last + height + 1);
         last = e.y;
       }
       for (const e of items) {
@@ -286,8 +284,8 @@ window.DepotMap = function (svg, source, handlers) {
         const tag = add(tags, "g", "m-tag" + (marks.hot === id ? " hot" : "") + (marks.track === id ? " chosen" : ""));
         tag.dataset.track = id;
         tag.dataset.trackVisual = id;
-        const knee = edge - side * 3, kneeY = e.anchor[1] + e.slope * (knee - e.anchor[0]);
-        add(tag, "path", "m-tag-leader", {d: `M${e.anchor[0]} ${e.anchor[1]}L${knee} ${kneeY}L${edge} ${cy}`});
+        const bend = Math.abs(cy - e.anchor[1]) > 0.5 ? `H${edge - side * 4}L${edge} ${cy}` : `H${edge}`;
+        add(tag, "path", "m-tag-leader", {d: `M${e.anchor[0]} ${e.anchor[1]}${bend}`});
         add(tag, "rect", "", {x: cx - e.width / 2, y: cy - height / 2, width: e.width, height, rx: size * 0.4});
         add(tag, "text", "", {x: cx, y: cy + size * 0.36, "font-size": size}).textContent = e.text;
       }
