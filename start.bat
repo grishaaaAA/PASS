@@ -1,13 +1,13 @@
 @echo off
 chcp 65001 >nul
-title AUTODISP - генератор данных
+title AUTODISP
 cd /d "%~dp0"
 where git >nul 2>nul && git pull --ff-only
 where py >nul 2>nul
 if %errorlevel%==0 (
-  py -3 -m naryad.web.server
+  py -3 autodisp.py
 ) else (
-  python -m naryad.web.server
+  python autodisp.py
 )
 echo.
 echo Сервер остановлен. Если выше ошибка - пришлите её текст.

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUTODISP</title>
+<link rel="icon" href="ds/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="ds/tokens.css">
+<link rel="stylesheet" href="ds/bundle.css">
+<style>
+  /* Только токены дизайн-системы (tram/ds/README.md): градиент - только у главной кнопки. */
+  *, *::before, *::after { box-sizing: border-box; }
+  body { min-height: 100dvh; display: flex; flex-direction: column; margin: 0; background: var(--bg); color: var(--ink); font: var(--text-body); }
+  :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+  main { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--space-6);
+    padding: var(--space-7) var(--space-4); }
+  .brand { display: grid; justify-items: center; gap: var(--space-4); text-align: center; }
+  .brand img { display: block; width: min(180px, 60vw); height: auto; }
+  .brand h1 { margin: 0; font: var(--text-heading-2); font-size: clamp(24px, 4.5vw, 32px); line-height: 1.2;
+    letter-spacing: -.02em; text-wrap: balance; }
+  .brand p { margin: 0; max-width: 46ch; color: var(--ink-muted); text-wrap: pretty; }
+
+  .apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); width: min(100%, 820px);
+    margin: 0; padding: 0; list-style: none; }
+  .app { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; padding: var(--space-6);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+    transition: border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-base) var(--easing-soft),
+      transform var(--duration-base) var(--easing-soft); }
+  .app:hover { border-color: var(--accent-deep); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .app h2 { margin: 0; font: var(--text-heading-1); font-weight: 800; font-size: clamp(40px, 6vw, 56px); line-height: 1;
+    letter-spacing: -.02em; text-transform: uppercase; }
+  .app p { margin: 0; flex: 1; color: var(--ink-muted); text-wrap: pretty; }
+  .app .ad-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; }
+  .app .ad-btn svg { flex: none; }
+  .app .ad-btn[aria-disabled="true"] { pointer-events: none; background-image: none; background-color: var(--surface-sunken);
+    color: var(--ink-muted); box-shadow: none; }
+  .app__state { margin: 0; min-height: 20px; font: var(--text-caption); color: var(--ink-muted); display: flex; align-items: center; gap: var(--space-2); }
+  .app__state:empty { display: none; }
+  .app[data-state="starting"] .app__state::before { content: ""; width: 12px; height: 12px; flex: none; border-radius: 50%;
+    border: 2px solid var(--border); border-top-color: var(--accent-deep); animation: spin .8s linear infinite; }
+  .app[data-state="error"] .app__state { color: var(--danger-text); }
+
+  .project-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3);
+    padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border); background: var(--surface); }
+  .project-footer p { margin: 0; color: var(--ink-muted); font: var(--text-caption); }
+  .project-footer__links { display: flex; align-items: center; gap: var(--space-4); }
+  .project-footer a { display: inline-flex; align-items: center; border-radius: 4px; min-height: 32px; }
+  .project-footer img { display: block; width: auto; height: 23px; }
+  .project-footer a:hover img { opacity: .7; }
+  .project-footer__x { flex: none; color: var(--ink-muted); }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .brand { animation: rise var(--duration-slow) var(--easing-soft) both; }
+    .apps > li { animation: rise var(--duration-slow) var(--easing-soft) both; }
+    .apps > li:nth-child(1) { animation-delay: 80ms; }
+    .apps > li:nth-child(2) { animation-delay: 160ms; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app, .app:hover { transition: none; transform: none; }
+    .app[data-state="starting"] .app__state::before { animation: none; }
+  }
+  @media (max-width: 640px) {
+    main { padding-block: var(--space-6); }
+    .apps { grid-template-columns: 1fr; }
+    .app { padding: var(--space-5); }
+    .project-footer { padding-inline: var(--space-4); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <img src="ds/logo.svg" alt="AUTODISP" width="180" height="40">
+    <h1>Выберите рабочее место</h1>
+    <p>Автобусы и трамваи «Пассажиравтотранса» планируются в разных интерфейсах.</p>
+  </header>
+
+  <ul class="apps">
+    <li>
+      <article class="app" data-app="bus" data-state="starting" aria-labelledby="busTitle">
+        <h2 id="busTitle">BUS</h2>
+        <p>Выпуск автобусов и водителей по нарядам: план на день, замены при сходах и неявках, журнал диспетчера.</p>
+        <a class="ad-btn ad-btn--primary" href="#" aria-disabled="true">
+          Открыть
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <p class="app__state" role="status">Запускается…</p>
+      </article>
+    </li>
+    <li>
+      <article class="app" data-app="tram" data-state="starting" aria-labelledby="tramTitle">
+        <h2 id="tramTitle">TRAM</h2>
+        <p>Перестановки трамваев в депо под утренний выезд: схема путей, план перестановок, эмуляция выездов.</p>
+        <a class="ad-btn ad-btn--primary" href="#" aria-disabled="true">
+          Открыть
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <p class="app__state" role="status">Запускается…</p>
+      </article>
+    </li>
+  </ul>
+</main>
+
+<footer class="project-footer">
+  <p>© 2026 AUTODISP</p>
+  <div class="project-footer__links">
+    <a href="https://koryagindesign.com/" target="_blank" rel="noopener">
+      <img src="media/koryagin-design.svg" alt="КОРЯГИН ДИЗАЙН">
+    </a>
+    <svg class="project-footer__x" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <a href="https://safarovsolutions.com/" target="_blank" rel="noopener">
+      <img src="media/safarov-solutions.svg" alt="Safarov Solutions">
+    </a>
+  </div>
+</footer>
+
+<script>
+// Состояние каждого рабочего места - с сервера запуска (autodisp.py, /status).
+const TEXT = {starting: "Запускается…", ready: "", error: "Не работает. Текст ошибки - в окне запуска."};
+
+function render(status) {
+  for (const card of document.querySelectorAll("[data-app]")) {
+    const app = status[card.dataset.app];
+    if (!app) continue;
+    const link = card.querySelector(".ad-btn");
+    card.dataset.state = app.state;
+    card.querySelector(".app__state").textContent = TEXT[app.state] ?? "";
+    link.href = `${location.protocol}//${location.hostname}:${app.port}/`;
+    if (app.state === "ready") link.removeAttribute("aria-disabled");
+    else link.setAttribute("aria-disabled", "true");
+  }
+}
+
+async function poll() {
+  let done = false;
+  try {
+    const status = await (await fetch("/status", {cache: "no-store"})).json();
+    render(status);
+    done = Object.values(status).every(app => app.state !== "starting");
+  } catch {
+    render({bus: {state: "error", port: 0}, tram: {state: "error", port: 0}});
+    for (const state of document.querySelectorAll(".app__state")) state.textContent = "Сервер запуска не отвечает. Запустите start заново.";
+  }
+  setTimeout(poll, done ? 5000 : 700);
+}
+poll();
+</script>
+</body>
+</html>
