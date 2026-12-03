@@ -183,10 +183,11 @@ window.DepotMap = function (svg, source, handlers) {
 
     const rails = add(svg, "g"), arrows = add(svg, "g", "m-directions"), trail = add(svg, "g");
     const gate = add(svg, "g", "m-gate-marker", {transform: `translate(${geo.gate.join(" ")})`, role: "button", tabindex: 0,
-      "aria-label": "Счётчик выездов у ворот депо", "aria-controls": "exitMonitor",
+      "aria-label": "Ворота депо: выезд и заезд. Счётчик выездов", "aria-controls": "exitMonitor",
       "aria-expanded": String(handlers.exitVisible()), "data-exit-marker": ""});
     gateIcon = add(gate, "g", "", {transform: `scale(${unit})`});
-    add(gateIcon, "title").textContent = "Выезд из депо";
+    add(gateIcon, "title").textContent = "Выезд и заезд депо";
+    add(gateIcon, "text", "m-gate-label", {x: 0, y: -25}).textContent = "Выезд и заезд";
     add(gateIcon, "rect", "", {x: -17, y: -17, width: 34, height: 34, rx: 9});
     // Иконка «gate» из Material Symbols (сетка 960, outlined).
     add(gateIcon, "path", "", {transform: "scale(0.0229) translate(-480 480)",
